@@ -139,10 +139,22 @@ class TextosAgentes(unittest.TestCase):
         for c in re.findall(r"git diff (?!--stat)[^`\n]*<(?:base|before fix)>\.\.", r):
             self.assertIn("--no-ext-diff --ignore-submodules=none", c)
 
+    def test_phase_and_subagent_mode(self):
+        sub = read("skills/part/subagent.md")
+        for k in ("AskUserQuestion", "Workflow", "SendMessage", "names.need_you",
+                  "part-report.md", "push/PR authorized by the owner"):
+            self.assertIn(k, sub, k)
+        self.assertIn("skills/part/subagent.md", read("skills/part/SKILL.md"))
+        ph = read("skills/phase/SKILL.md")
+        for k in ('model: "opus"', 'effort: "high"', "SendMessage", "names.part_report",
+                  "v2.1.304", "push/PR authorized by the owner"):
+            self.assertIn(k, ph, k)
+        self.assertNotIn("Workflow tool", ph)
+
     def test_coordinator_defaults_to_opus(self):
         import glob
         files = ["skills/part/SKILL.md", "skills/plan/SKILL.md",
-                 "templates/phase/goal.md"]
+                 "skills/phase/SKILL.md", "templates/phase/goal.md"]
         for f in files:
             text = read(f)
             self.assertNotIn("highest effort", text, f)
