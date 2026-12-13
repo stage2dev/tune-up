@@ -38,6 +38,16 @@ class TextosAgentes(unittest.TestCase):
         for f in EXECUTORS + REVIEWERS + ["templates/work-order.md"]:
             self.assertIn("never read the whole goal or progress document", read(f), f)
 
+    def test_part_report(self):
+        import json
+        names = json.loads(read("templates/names.json"))
+        for lang in ("en", "pt-BR"):
+            self.assertIn("part_report", names[lang], lang)
+        t = read("templates/part-report.md")
+        for x in ("{{names.part_report}}", "{{names.need_you}}", "at most 20 lines"):
+            self.assertIn(x, t)
+        self.assertIn("names.part_report", read("skills/status/SKILL.md"))
+
     def test_executor_steps(self):
         for f in EXECUTORS:
             self.assertIn("~80", read(f), f)

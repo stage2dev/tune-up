@@ -18,7 +18,8 @@
     "decisions_heading": "DECISIONS",
     "need_you": "NEED YOU:",
     "part_closed": "Part {X} closed",
-    "review_pending": "REVIEW PENDING"
+    "review_pending": "REVIEW PENDING",
+    "part_report": "Report for the orchestrator"
   },
   "pt-BR": {
     "vision": "VISAO.md",
@@ -39,6 +40,7 @@
     "decisions_heading": "DECISÕES",
     "need_you": "PRECISO DE VOCÊ:",
     "part_closed": "Parte {X} fechada",
-    "review_pending": "REVISÃO PENDENTE"
+    "review_pending": "REVISÃO PENDENTE",
+    "part_report": "Relatório para o orquestrador"
   }
 }
