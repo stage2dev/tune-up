@@ -18,13 +18,13 @@
 
 - No Part started.
 - Next owner action: <action only the owner can do>.
-- Next Parts (new conversation for each):
-  - Part A (<prerequisite>): `/goal Phase NNN Part A: ... (new conversation; never continue another Part's session) - follow /tune-up:part. Stop when: "{{names.part_closed}}" in {{names.progress}} OR you wrote {{names.need_you}} OR 40 turns.`
+- Next: `/tune-up:phase NNN` (one chat, one subagent per Part); per-Part fallback (one Part = one fresh context: a /tune-up:phase subagent (default) or a new conversation):
+  - Part A (<prerequisite>): `/goal Phase NNN Part A: ... (one Part = one fresh context: a /tune-up:phase subagent (default) or a new conversation) - follow /tune-up:part. Stop when: "{{names.part_closed}}" in {{names.progress}} OR you wrote {{names.need_you}} OR 40 turns.`
 
 ## Rules for whoever opens a Part
 
 - Read only `{{names.goal}}`, this file and the code. `{{names.research}}` (if it exists) is for consultation.
-- One Part per NEW conversation; never continue another Part's session. On closing, write the closed marker here with the next command and STOP.
+- One Part per fresh context (a /tune-up:phase subagent or a new conversation); a Part never resumes another Part's session. On closing, write the closed marker here with the next command and STOP.
 - A pending-review line for your Part = run that review first.
 - Recheck the cited lines against today's `origin/<main>` before starting.
 - Writing SQL in production, sending messages and any external action: only with the owner's explicit request in the turn.

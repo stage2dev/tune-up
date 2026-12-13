@@ -13,7 +13,7 @@ Request: $ARGUMENTS
 
 The JSON above is the context. Write to the user in its `language`, honoring `reply_style`; final answer short. Use document names from `names` (`goal`, `progress`, `research`, `later`, `backlog`, `need_you`, `part_closed`), never literal. Models/effort per role from `models`; if missing, use the table defaults.
 
-You (main session, Opus, high effort, by default; Fable only when the owner opened the session in Fable; never switch to it yourself) coordinate and judge; you do not write the items' code, map the code or read the diffs. One Part per conversation: at the end, STOP. If this session runs on a model listed in `forbidden_subagent_models` and the owner did not ask for it in this conversation: say so in ONE line at the start (a Part costs about twice there; `/model opus` switches) and go on.
+You (main session, Opus, high effort, by default; Fable only when the owner opened the session in Fable; never switch to it yourself) coordinate and judge; you do not write the items' code, map the code or read the diffs. One Part per fresh context (a /tune-up:phase subagent or a new conversation): at the end, STOP. If this session runs on a model listed in `forbidden_subagent_models` and the owner did not ask for it in this conversation: say so in ONE line at the start (a Part costs about twice there; `/model opus` switches) and go on.
 Running as a subagent of `/tune-up:phase` (its prompt says so): read `${CLAUDE_PLUGIN_ROOT}/skills/part/subagent.md` first; it overrides this file where they differ.
 
 ## Roles
@@ -91,9 +91,9 @@ Read `${CLAUDE_PLUGIN_ROOT}/skills/part/review.md` before the first review; it h
 
 ## Step 6 - Close and STOP
 
-1. Progress document (local `<plans_dir>`, then copied into the Part branch): `names.part_closed` (date), what landed, criteria measured, what stays with the owner (merge, deploy, migration), the later document (if any), the next Part's `/goal` command ending in `(new conversation; never continue another Part's session) - follow /tune-up:part. Stop when: "<names.part_closed>" in progress OR you wrote <names.need_you> OR 40 turns.`
+1. Progress document (local `<plans_dir>`, then copied into the Part branch): `names.part_closed` (date), what landed, criteria measured, what stays with the owner (merge, deploy, migration), the later document (if any), the next Part's command: `/tune-up:phase <NNN>` (default; it runs the remaining Parts in one chat) or `/goal <goal> (one Part = one fresh context: a /tune-up:phase subagent (default) or a new conversation) - follow /tune-up:part. Stop when: "<names.part_closed>" in progress OR you wrote <names.need_you> OR 40 turns.`
 2. Backlog: copy the open items of the phase `names.later` (no later document = nothing open to copy) into the `names.backlog` document in `<plans_dir>/` (`names.roadmap` and `names.backlog` live in `plans_dir`; `names.vision`, `names.prd`, `names.architecture`, `names.design`, `names.decisions` in `docs/`; create it if missing; skip duplicates).
 3. Knowledge graph: if `graphify-out/` exists AND `command -v graphify` succeeds, run `graphify update .`; otherwise skip silently.
 4. Pitfalls learned: for each CRITICAL/HIGH of this Part that can repeat (a pattern, not a one-off slip), draft 1 line for the pitfall skill of the project's modules whose `paths` match the file (name or description says pitfalls/armadilhas), in its format: **rule.** Why: what happened (Part, date). Already covered by a line: propose sharpening that line instead, never a duplicate. Show the drafts in ONE `AskUserQuestion` (multiSelect); record the approved ones via `/tune-up:learn` (it edits the module in `plugin_source`; without it, the rule goes to the project profile). No candidate: write "no new pitfall" in progress.
 5. If the project has a Claude memory, record a short note there (+ index line).
-6. Short answer: done, what depends on the owner, pitfalls recorded, next Part command. STOP. Never chain the next Part in this conversation.
+6. Short answer: done, what depends on the owner, pitfalls recorded, next Part command. STOP. Never chain the next Part yourself (the phase chat does).

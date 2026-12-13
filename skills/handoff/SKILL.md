@@ -27,9 +27,9 @@ The new text must stand alone: whoever opens it has not read this conversation.
    - The EXACT next step (command or action) and whose it is (owner or Claude).
    - Pitfalls of this session: what nearly went wrong, what was discarded, "do NOT re-investigate X".
    - What is left to decide (numbered questions, recommended one marked).
-3. **Pasteable block** in the reply, short, in a code block: the opening prompt of the new session pointing at `HANDOFF.md` by absolute path, plus a `/goal` command with an exit condition of ONE Part:
+3. **Pasteable block** in the reply, short, in a code block: the opening prompt of the new session pointing at `HANDOFF.md` by absolute path, plus a `/goal` command with an exit condition of ONE Part (`/tune-up:phase <NNN>` is the default when the phase has more Parts):
 
-   `/goal <goal of the Part> (new conversation; never continue another Part's session) - finish when the Part is closed in the progress file (marker: names.part_closed) OR when you write names.need_you OR after 40 turns`
+   `/goal <goal of the Part> (one Part = one fresh context: a /tune-up:phase subagent (default) or a new conversation) - finish when the Part is closed in the progress file (marker: names.part_closed) OR when you write names.need_you OR after 40 turns`
 
 4. Update the progress file and the phase memory if they changed in this session.
 

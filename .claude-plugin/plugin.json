@@ -1,8 +1,8 @@
 {
   "name": "tune-up",
   "displayName": "tune-up",
-  "version": "2.30.0",
-  "description": "A disciplined Claude Code workflow: research that changes nothing, written plans, one Part per conversation, model and effort per role, and guards for git, production databases and file size.",
+  "version": "2.31.0",
+  "description": "A disciplined Claude Code workflow: research that changes nothing, written plans, one Part per fresh context (one chat per phase with /tune-up:phase), model and effort per role, and guards for git, production databases and file size.",
   "author": {
     "name": "tune-up contributors"
   },

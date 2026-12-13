@@ -189,18 +189,23 @@ class TextosAgentes(unittest.TestCase):
         self.assertIn("MEDIUM/LOW/pre-existing -> `{{names.later}}`", goal)
         self.assertIn("Round 2 only after a CRITICAL", goal)
         self.assertIn("Round 2 (only after a CRITICAL)", read("templates/phase/plan-review.md"))
-        nc = "new conversation; never continue another Part's session"
+        nc = "one Part = one fresh context: a /tune-up:phase subagent (default) or a new conversation"
         for f in ("templates/phase/goal.md", "templates/phase/progress.md"):
             text = read(f)
             self.assertIn(nc, text, f)
             tail = ' - follow /tune-up:part. Stop when: "{{names.part_closed}}"'
             self.assertTrue(any(nc in l and l.index(nc) < l.index(tail)
                                 for l in text.splitlines() if tail in l), f)
-        self.assertIn("One Part per NEW conversation; " + "never continue another Part's session",
-                      read("templates/phase/progress.md"))
+        self.assertIn("One Part per fresh context", read("templates/phase/progress.md"))
         for f in ("skills/plan/SKILL.md", "skills/part/SKILL.md", "skills/handoff/SKILL.md"):
             self.assertIn(nc, read(f), f)
         self.assertIn(nc + ") - follow /tune-up:part. Stop when:", plan)
+        for f in ("skills/plan/SKILL.md", "skills/part/SKILL.md",
+                  "templates/phase/progress.md", "templates/phase/goal.md"):
+            self.assertIn("/tune-up:phase", read(f), f)
+        for f in (list(ROOT.glob("skills/*/SKILL.md")) + list(ROOT.glob("templates/phase/*.md"))
+                  + [ROOT / "README.md"]):
+            self.assertNotIn("never continue another Part", f.read_text(encoding="utf-8"), str(f))
 
     def test_part_creates_later_when_missing(self):
         part = read("skills/part/SKILL.md")
