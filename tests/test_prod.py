@@ -26,6 +26,34 @@ class TestProd(Base):
     def test_update_auth_outro_turno(self):
         self.assertEqual(self.sql("update profiles set nome = 'x'", auth_prompt_id="p0"), "perguntar")
 
+    def sql_agente(self, q, agent_id):
+        self.sessao(auth_prompt_id="p1")
+        e = {"tool_name": "mcp__supabase__execute_sql", "tool_input": {"project_id": "abc", "query": q}}
+        if agent_id is not None:
+            e["agent_id"] = agent_id
+        return self.decisao(self.rodar("prod", e))
+
+    def test_subagente_nao_herda_auth(self):
+        for q in ["update profiles set nome = 'x'", "delete from profiles", "drop table profiles"]:
+            with self.subTest(q=q):
+                self.assertEqual(self.sql_agente(q, "a1"), "perguntar")
+                self.assertIsNone(self.sql_agente(q, None))
+                self.assertIsNone(self.sql_agente(q, ""))
+
+    def test_subagente_select_livre(self):
+        self.assertIsNone(self.sql_agente("select * from profiles", "a1"))
+
+    def test_subagente_mcp_e_cli_perguntam(self):
+        self.sessao(auth_prompt_id="p1")
+        for t in ["apply_migration", "deploy_edge_function"]:
+            with self.subTest(t=t):
+                s = self.rodar("prod", {"tool_name": "mcp__supabase__" + t, "agent_id": "a1",
+                                        "tool_input": {"name": "x", "query": "create table t()"}})
+                self.assertEqual(self.decisao(s), "perguntar")
+        s = self.rodar("bash", {"tool_name": "Bash", "agent_id": "a1",
+                                "tool_input": {"command": "supabase db push"}})
+        self.assertEqual(self.decisao(s), "perguntar")
+
     def test_apply_migration_sem_auth(self):
         s = self.rodar("prod", {"tool_name": "mcp__supabase__apply_migration",
                                 "tool_input": {"name": "x", "query": "select 1"}})

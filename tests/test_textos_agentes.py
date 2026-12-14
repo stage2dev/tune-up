@@ -38,6 +38,16 @@ class TextosAgentes(unittest.TestCase):
         for f in EXECUTORS + REVIEWERS + ["templates/work-order.md"]:
             self.assertIn("never read the whole goal or progress document", read(f), f)
 
+    def test_part_report(self):
+        import json
+        names = json.loads(read("templates/names.json"))
+        for lang in ("en", "pt-BR"):
+            self.assertIn("part_report", names[lang], lang)
+        t = read("templates/part-report.md")
+        for x in ("{{names.part_report}}", "{{names.need_you}}", "at most 20 lines"):
+            self.assertIn(x, t)
+        self.assertIn("names.part_report", read("skills/status/SKILL.md"))
+
     def test_executor_steps(self):
         for f in EXECUTORS:
             self.assertIn("~80", read(f), f)
@@ -129,10 +139,22 @@ class TextosAgentes(unittest.TestCase):
         for c in re.findall(r"git diff (?!--stat)[^`\n]*<(?:base|before fix)>\.\.", r):
             self.assertIn("--no-ext-diff --ignore-submodules=none", c)
 
+    def test_phase_and_subagent_mode(self):
+        sub = read("skills/part/subagent.md")
+        for k in ("AskUserQuestion", "Workflow", "SendMessage", "names.need_you",
+                  "part-report.md", "push/PR authorized by the owner"):
+            self.assertIn(k, sub, k)
+        self.assertIn("skills/part/subagent.md", read("skills/part/SKILL.md"))
+        ph = read("skills/phase/SKILL.md")
+        for k in ('model: "opus"', 'effort: "high"', "SendMessage", "names.part_report",
+                  "v2.1.304", "push/PR authorized by the owner"):
+            self.assertIn(k, ph, k)
+        self.assertNotIn("Workflow tool", ph)
+
     def test_coordinator_defaults_to_opus(self):
         import glob
         files = ["skills/part/SKILL.md", "skills/plan/SKILL.md",
-                 "templates/phase/goal.md"]
+                 "skills/phase/SKILL.md", "templates/phase/goal.md"]
         for f in files:
             text = read(f)
             self.assertNotIn("highest effort", text, f)
@@ -167,18 +189,23 @@ class TextosAgentes(unittest.TestCase):
         self.assertIn("MEDIUM/LOW/pre-existing -> `{{names.later}}`", goal)
         self.assertIn("Round 2 only after a CRITICAL", goal)
         self.assertIn("Round 2 (only after a CRITICAL)", read("templates/phase/plan-review.md"))
-        nc = "new conversation; never continue another Part's session"
+        nc = "one Part = one fresh context: a /tune-up:phase subagent (default) or a new conversation"
         for f in ("templates/phase/goal.md", "templates/phase/progress.md"):
             text = read(f)
             self.assertIn(nc, text, f)
             tail = ' - follow /tune-up:part. Stop when: "{{names.part_closed}}"'
             self.assertTrue(any(nc in l and l.index(nc) < l.index(tail)
                                 for l in text.splitlines() if tail in l), f)
-        self.assertIn("One Part per NEW conversation; " + "never continue another Part's session",
-                      read("templates/phase/progress.md"))
+        self.assertIn("One Part per fresh context", read("templates/phase/progress.md"))
         for f in ("skills/plan/SKILL.md", "skills/part/SKILL.md", "skills/handoff/SKILL.md"):
             self.assertIn(nc, read(f), f)
         self.assertIn(nc + ") - follow /tune-up:part. Stop when:", plan)
+        for f in ("skills/plan/SKILL.md", "skills/part/SKILL.md",
+                  "templates/phase/progress.md", "templates/phase/goal.md"):
+            self.assertIn("/tune-up:phase", read(f), f)
+        for f in (list(ROOT.glob("skills/*/SKILL.md")) + list(ROOT.glob("templates/phase/*.md"))
+                  + [ROOT / "README.md"]):
+            self.assertNotIn("never continue another Part", f.read_text(encoding="utf-8"), str(f))
 
     def test_part_creates_later_when_missing(self):
         part = read("skills/part/SKILL.md")

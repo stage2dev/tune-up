@@ -1,6 +1,6 @@
 # tune-up
 
-A Claude Code plugin that turns a disciplined way of working into defaults: research that changes nothing, a written plan before code, one Part of the plan per conversation, cheap models for mapping and checking, strong models for risky work, and hooks that stop the mistakes that cost the most (a careless `git add -A`, a write to production, a stacked PR).
+A Claude Code plugin that turns a disciplined way of working into defaults: research that changes nothing, a written plan before code, one Part of the plan per fresh context (a /tune-up:phase subagent or a new conversation), cheap models for mapping and checking, strong models for risky work, and hooks that stop the mistakes that cost the most (a careless `git add -A`, a write to production, a stacked PR).
 
 It is made of three things:
 
@@ -109,7 +109,7 @@ idea ──> talk ──> new-project / design
    plan ──> part ──> ship ──> learn
     │        │         │
     │        │         └─ commit + PR with an honest body
-    │        └─ ONE Part per conversation, then it stops
+    │        └─ ONE Part per fresh context, then it stops; /tune-up:phase chains them in one chat
     └─ goal + progress (+ research if external) + plan review
 ```
 
@@ -131,6 +131,7 @@ All commands are `/tune-up:<name>`.
 | `new-project` | Creates a project folder with git, docs, plans, tests, CI and agent rules from the vision. You choose the stack. |
 | `design` | Builds the design system (`DESIGN.md` with tokens) and a static HTML prototype from it. |
 | `plan` | Builds a phase plan (goal, progress, plan review; research only with an external dependency). |
+| `phase` | Runs all Parts of a phase in one chat, one Opus subagent per Part, in sequence. Needs Claude Code v2.1.304+ (SendMessage resumes a finished subagent). |
 | `part` | Runs ONE Part of a planned phase, reviewed once at the end, with a gate, then stops. |
 | `research` | Research that changes NOTHING; ends in numbered questions. |
 | `investigate` | Investigates a bug or failure: read-only first, cause with proof, smallest fix. |
