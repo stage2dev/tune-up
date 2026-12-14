@@ -248,6 +248,96 @@ class SettingsMergeTest(unittest.TestCase):
         self.assertIn("Keep runs nothing", text)
         self.assertEqual(set(re.findall(r"--set-model\s+(\w+)", text)), {"opus"})
 
+    # --permissions (B2)
+    def perm(self, *extra):
+        return self.cli("--permissions", *extra)
+
+    def test_permissions_new_project_file(self):
+        self.path = os.path.join(self.tmp, "repo", ".claude", "settings.json")
+        code, so, _ = self.perm()
+        self.assertEqual(code, 0)
+        got = json.loads(self.read())
+        self.assertEqual(got, {"permissions": {"deny": list(settings_merge.PERM_DENY),
+                                               "ask": list(settings_merge.PERM_ASK), "defaultMode": "auto"}})
+        res = json.loads(so)
+        self.assertTrue(res["written"])
+        self.assertNotIn("backup", res)
+        self.assertEqual(res["permissions"]["defaultMode"], {"before": None, "after": "auto", "changed": True})
+        self.assertNotIn("Bash(rm -rf *)", self.read())
+        self.assertNotIn("push", self.read())
+
+    def test_permissions_keeps_rules_no_duplicates_other_keys(self):
+        orig = {"model": "opus", "env": {"A": "1"}, "hooks": {"x": 1},
+                "permissions": {"allow": ["Read", "Bash(git clean *)"], "deny": ["Bash(curl *)", "Read(.env*)"],
+                                "ask": ["Bash(npm *)"], "additionalDirectories": ["/x"], "defaultMode": "default"}}
+        self.write(json.dumps(orig))
+        code, so, _ = self.perm()
+        self.assertEqual(code, 0)
+        got = json.loads(self.read())
+        p = got["permissions"]
+        self.assertEqual(p["allow"], ["Read", "Bash(git clean *)"])
+        self.assertEqual(p["deny"], ["Bash(curl *)", "Read(.env*)", "Bash(gh pr merge *)", "Bash(supabase db reset *)"])
+        self.assertNotIn("Bash(git clean *)", p["ask"])
+        self.assertEqual(p["ask"][0], "Bash(npm *)")
+        self.assertEqual(p["defaultMode"], "default")
+        self.assertEqual(p["additionalDirectories"], ["/x"])
+        self.assertEqual({k: v for k, v in got.items() if k != "permissions"},
+                         {k: v for k, v in orig.items() if k != "permissions"})
+        res = json.loads(so)["permissions"]
+        self.assertIn({"rule": "Bash(git clean *)", "found_in": ["allow"]}, res["skipped"])
+        self.assertIn({"rule": "Read(.env*)", "found_in": ["deny"]}, res["skipped"])
+        self.assertEqual(res["defaultMode"], {"before": "default", "after": "default", "changed": False, "note": "kept"})
+        self.assertEqual(len(self.backups()), 1)
+        with open(os.path.join(self.tmp, self.backups()[0]), encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh), orig)
+
+    def test_permissions_second_run_writes_nothing(self):
+        self.write("{}")
+        self.assertEqual(self.perm()[0], 0)
+        before, baks = self.read(), self.backups()
+        code, so, _ = self.perm()
+        self.assertEqual(code, 0)
+        self.assertFalse(json.loads(so)["written"])
+        self.assertEqual(self.read(), before)
+        self.assertEqual(self.backups(), baks)
+
+    def test_permissions_bypass_kept_never_written(self):
+        self.write(json.dumps({"permissions": {"defaultMode": "bypassPermissions"}}))
+        code, so, _ = self.perm()
+        self.assertEqual(code, 0)
+        self.assertEqual(json.loads(self.read())["permissions"]["defaultMode"], "bypassPermissions")
+        self.assertEqual(json.loads(so)["permissions"]["defaultMode"]["note"], "kept")
+        self.path = os.path.join(self.tmp, "fresh.json")
+        self.perm("--no-merge-deny")
+        self.assertNotIn("bypassPermissions", self.read())
+        consts = (settings_merge.PERM_MODE,) + settings_merge.PERM_DENY + settings_merge.PERM_ASK
+        self.assertFalse(any("bypass" in c for c in consts))
+
+    def test_permissions_no_merge_deny(self):
+        code, so, _ = self.perm("--no-merge-deny")
+        self.assertEqual(code, 0)
+        self.assertEqual(json.loads(self.read())["permissions"]["deny"], ["Read(.env*)", "Bash(supabase db reset *)"])
+        self.assertNotEqual(self.cli("--no-merge-deny")[0], 0)
+
+    def test_permissions_bad_shapes_write_nothing(self):
+        for bad in ('{"permissions": []}', '{"permissions": {"deny": "Read"}}',
+                    '{"permissions": {"ask": {}}}', '{"permissions": {"allow": "x"}}'):
+            self.write(bad)
+            code, so, se = self.perm()
+            self.assertEqual(code, 1, bad)
+            self.assertIn("nothing written", se)
+            self.assertEqual(self.read(), bad)
+            self.assertEqual(self.backups(), [])
+
+    def test_permissions_with_env_in_one_call(self):
+        self.write('{"env": {"X": "1"}}')
+        code, so, _ = self.cli("--permissions", "--set-env", FLAG)
+        self.assertEqual(code, 0)
+        got = json.loads(self.read())
+        self.assertEqual(got["env"], {"X": "1", "CLAUDE_CODE_ENABLE_FUNCTION_HOOKS": "1"})
+        self.assertEqual(got["permissions"]["defaultMode"], "auto")
+        self.assertEqual(len(self.backups()), 1)
+
 
 if __name__ == "__main__":
     unittest.main()

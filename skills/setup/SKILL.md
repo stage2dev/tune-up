@@ -17,7 +17,7 @@ Per tool facts (source, check, install, interactive, privacy, undo) live in `${C
 
 - Ask with the AskUserQuestion box (max 4 options per question; split longer lists into two questions of the same call). Free text only for the owner name and the language "other".
 - From the moment the language is chosen, every word to the user is in that language.
-- Nothing is installed or written by this skill without the user marking or confirming it (ECC, Ponytail and Caveman may already be there: the background preparation of SessionStart, see `reference.md`). Write only to `~/.config/tune-up/`, `~/.claude/skills/` (ECC copies only through `ecc_catalog.py install`), `~/.config/caveman/` and, with its own confirmation, `~/.claude/settings.json` (only through `settings_merge.py`: `env` keys and the default `model`). Graphify's own installer also adds a block to `~/.claude/CLAUDE.md`: declared in its consent line. Editor settings: only `titulo_terminal.py` (step h).
+- Nothing is installed or written by this skill without the user marking or confirming it (ECC, Ponytail and Caveman may already be there: the background preparation of SessionStart, see `reference.md`). Write only to `~/.config/tune-up/`, `~/.claude/skills/` (ECC copies only through `ecc_catalog.py install`), `~/.config/caveman/` and, with its own confirmation and only through `settings_merge.py`, `~/.claude/settings.json` (`env` keys, the default `model`, the `permissions` key) and the project `<repo root>/.claude/settings.json` (the `permissions` key). Graphify's own installer also adds a block to `~/.claude/CLAUDE.md`: declared in its consent line. Editor settings: only `titulo_terminal.py` (step h).
 - Run `claude plugin ...` through Bash one call at a time; each call asks permission. Never add an allow rule for it.
 - `gh auth login`, `brew ...`, `winget ...`, any downloaded install script and any login by e-mail or browser: never run them. Give the user the exact `! command` to type.
 - Secrets (API keys, tokens): never ask for them in chat, never put them in a command, argument, file, settings or log, never echo them. Only explain where the user pastes them (step d).
@@ -116,6 +116,16 @@ A typed `/goal` and every new session inherit the CLI default model, and the pha
 4. Opus: show the before/after of only that key, then `sh "${CLAUDE_PLUGIN_ROOT}/scripts/py" skills/setup/scripts/settings_merge.py --set-model opus`. Keep runs nothing: the file is not touched. The model is never changed without this answer. On `error:` show it and go on.
 5. Tell the user: it applies to NEW sessions (open or resumed ones keep their model); `/model` in a session, `--model`, `ANTHROPIC_MODEL` and a project or managed settings `model` win over it (source: https://code.claude.com/docs/en/model-config.md).
 6. Undo: put the previous value back in `model`, or restore the dated backup `settings.json.bak-tune-up-<date-time>`.
+
+## (d3) Permissions block
+
+Optional. `settings_merge.py --permissions` appends to `permissions`: `defaultMode: "auto"` (only when absent; an existing mode is kept), deny `Read(.env*)`, `Bash(gh pr merge *)`, `Bash(supabase db reset *)`, ask `Bash(git reset --hard *)`, `Bash(git clean *)`, `Bash(git branch -D *)`, `mcp__supabase__apply_migration`, `mcp__supabase__delete_branch`. Recursive deletes and force push are guarded by the tune-up Bash hook, not by rules. Existing rules are never changed; an entry already in allow/ask/deny is skipped.
+
+1. Show the block and the before/after of `permissions` first. Say `defaultMode: auto` makes new sessions in that project start in auto mode. Never `bypassPermissions` (at most `--permission-mode` for one session).
+2. Profile with `claude_may_merge` true: the deny of `gh pr merge` would cancel it; add `--no-merge-deny`.
+3. AskUserQuestion: `Project settings (recommended)` -> `sh "${CLAUDE_PLUGIN_ROOT}/scripts/py" skills/setup/scripts/settings_merge.py --permissions --path "<repo root>/.claude/settings.json"` | `User settings` -> the same without `--path` | `Skip` runs nothing.
+4. In auto mode every Agent call must pass `model` and `effort`: without `effort` the tune-up agent hook rewrites the input and auto mode refuses the call (`auto_mode_unchecked`, seen 13/12).
+5. On `error:` show it and go on. Undo: restore the dated backup `settings.json.bak-tune-up-<date-time>`.
 
 ## (e) Caveman (only if installed now or already present)
 

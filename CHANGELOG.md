@@ -2,6 +2,14 @@
 
 Every new rule goes in through `/tune-up:learn`: memory + a change here + a test/eval + a version.
 
+## 2.32.0
+
+Safer autonomy: the Bash hook guards destructive git and deletes, and setup can write a permissions block.
+
+- Bash hook asks before a force push to any branch, a remote ref deletion (`--delete`, `:ref`, `--mirror`, `--prune`, option prefixes, `git -c remote.*.push|mirror` and `alias.*`), and recursive deletes or moves (`rm -r` variants, `/bin/rm`, `xargs rm`, `find -delete` / `-exec`, `mv`) unless every target is literal and inside the scratchpad, `/tmp` or the current linked worktree. An untracked `cd` or a symlink made in the same command asks. PowerShell `Remove-Item` is not covered yet.
+- `/tune-up:setup` step (d3) offers a `permissions` block through `settings_merge.py --permissions`: project `.claude/settings.json` by default, user settings only if asked. It sets `defaultMode: auto` only when absent, appends deny `Read(.env*)`, `Bash(gh pr merge *)` (left out with `--no-merge-deny` for `claude_may_merge`), `Bash(supabase db reset *)` and ask `git reset --hard`, `git clean`, `git branch -D`, `mcp__supabase__apply_migration`, `mcp__supabase__delete_branch`; skips an entry already in allow/ask/deny, never removes a rule, never writes `bypassPermissions`; dated backup, atomic write, read-back.
+- Not proven here: owner proofs C4/C5 (interactive).
+
 ## 2.30.0
 
 Lean Part: Sonnet does more, the coordinator wakes less. Measured on four real Parts before this change: 19 opus executors and no sonnet one, about 40 reviewer calls all on opus (11 of them rechecks), and 105 agent notifications in one Part, each waking the coordinator.
