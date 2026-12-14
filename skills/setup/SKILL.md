@@ -119,11 +119,11 @@ A typed `/goal` and every new session inherit the CLI default model, and the pha
 
 ## (d3) Permissions block
 
-Optional. `settings_merge.py --permissions` appends to `permissions`: `defaultMode: "auto"` (only when absent; an existing mode is kept), deny `Read(.env*)`, `Bash(gh pr merge *)`, `Bash(supabase db reset *)`, ask `Bash(git reset --hard *)`, `Bash(git clean *)`, `Bash(git branch -D *)`, `mcp__supabase__apply_migration`, `mcp__supabase__delete_branch`. Recursive deletes and force push are guarded by the tune-up Bash hook, not by rules. Existing rules are never changed; an entry already in allow/ask/deny is skipped.
+Optional, two questions. Rules (`settings_merge.py --permissions`, no mode): deny `Read(.env*)`, `Bash(gh pr merge *)`, `Bash(supabase db reset *)`; ask `Bash(git reset --hard *)`, `Bash(git clean *)`, `Bash(git branch -D *)`, `mcp__supabase__apply_migration`, `mcp__supabase__delete_branch`. Existing rules are never changed; an entry already in allow/ask/deny of the target, `.claude/settings.local.json` or the user settings is skipped (`Bash(x:*)` = `Bash(x *)`). The tune-up Bash hook guards recursive deletes and force push, but a hook crash or timeout lets the command through, so auto mode is the second net. Never `bypassPermissions`.
 
-1. Show the block and the before/after of `permissions` first. Say `defaultMode: auto` makes new sessions in that project start in auto mode. Never `bypassPermissions` (at most `--permission-mode` for one session).
-2. Profile with `claude_may_merge` true: the deny of `gh pr merge` would cancel it; add `--no-merge-deny`.
-3. AskUserQuestion: `Project settings (recommended)` -> `sh "${CLAUDE_PLUGIN_ROOT}/scripts/py" skills/setup/scripts/settings_merge.py --permissions --path "<repo root>/.claude/settings.json"` | `User settings` -> the same without `--path` | `Skip` runs nothing.
+1. Before running, show the block and the target scope(s); the script prints what it added and what it skipped (and where it found it).
+2. Q1 rules (AskUserQuestion): `Project settings (recommended)` -> `sh "${CLAUDE_PLUGIN_ROOT}/scripts/py" skills/setup/scripts/settings_merge.py --permissions --path "<repo root>/.claude/settings.json"` (the shared, usually committed file: the rules reach every collaborator) | `User settings` -> the same without `--path` (all projects; if `claude_may_merge` is true in ANY project add `--no-merge-deny`, the deny of `gh pr merge` would cancel it) | `Skip` runs nothing. Project with `claude_may_merge` true: add `--no-merge-deny` too.
+3. Q2 mode: `Per session: --permission-mode auto (recommended)` runs nothing (tell the user to start `claude --permission-mode auto`) | `All projects: user settings` -> `settings_merge.py --default-mode-auto` (only the user file: Claude Code ignores `auto` set in a project file; an existing mode is kept) | `Keep` runs nothing.
 4. In auto mode every Agent call must pass `model` and `effort`: without `effort` the tune-up agent hook rewrites the input and auto mode refuses the call (`auto_mode_unchecked`, seen 13/12).
 5. On `error:` show it and go on. Undo: restore the dated backup `settings.json.bak-tune-up-<date-time>`.
 

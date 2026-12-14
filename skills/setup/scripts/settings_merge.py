@@ -3,11 +3,15 @@
 tune-up permissions block (drop_plugin, only for tune-up's preparation: takes one id out of
 enabledPlugins, with the same safe write).
 
-Usage: settings_merge.py [--set-env KEY=VALUE ...] [--set-model opus] [--permissions [--no-merge-deny]] [--path FILE]
-At least one of --set-env / --set-model / --permissions is required. The only model the plugin
+Usage: settings_merge.py [--set-env KEY=VALUE ...] [--set-model opus] [--permissions [--no-merge-deny]]
+                         [--default-mode-auto] [--path FILE]
+At least one of --set-env / --set-model / --permissions / --default-mode-auto is required. The only model the plugin
 ever writes is "opus". Default --path: ~/.claude/settings.json (for the project: <repo>/.claude/settings.json).
---permissions appends only the missing deny/ask entries below (an entry already in allow, ask or
-deny is skipped) and sets defaultMode "auto" only when absent; it never writes bypassPermissions.
+--permissions appends only the missing deny/ask entries below; an entry already in allow, ask or deny
+is skipped (for a project .claude/settings.json also when it is in settings.local.json or the user
+settings, read only; Bash(x:*) counts as Bash(x *)). --default-mode-auto sets defaultMode "auto" only
+when absent and only in the user settings file (Claude Code ignores auto from project files);
+bypassPermissions is never written.
 
 Steps:
   * read the file; invalid JSON (or not an object, or "env" not an object) -> stop, write nothing;
@@ -120,58 +124,91 @@ def write_atomic(path, data, st):
         raise
 
 
-def plan_permissions(path, data, merge_deny=True):
-    """(new permissions object or None when nothing changes, report). Appends only; never removes."""
+def user_settings_paths():
+    """Realpaths that count as the user settings file ($CLAUDE_CONFIG_DIR first, then ~/.claude)."""
+    dirs = [os.environ.get("CLAUDE_CONFIG_DIR"), "~/.claude"]
+    return [os.path.realpath(os.path.join(os.path.expanduser(d), "settings.json")) for d in dirs if d]
+
+
+def perm_object(path, data):
     perms = data.get("permissions", {})
     if not isinstance(perms, dict):
         raise MergeError("%s: \"permissions\" is not an object; nothing written" % path)
     for key in ("allow", "ask", "deny"):
         if not isinstance(perms.get(key, []), list):
             raise MergeError("%s: \"permissions.%s\" is not a list; nothing written" % (path, key))
+    return perms
+
+
+def norm_rule(rule):
+    # the legacy form Bash(x:*) means the same as Bash(x *)
+    return rule[:-3] + " *)" if isinstance(rule, str) and rule.endswith(":*)") else rule
+
+
+def scopes_for(path, perms):
+    """[(scope, permissions)] that decide skips. A project <repo>/.claude/settings.json also reads (never
+    writes) its settings.local.json and the user settings; the user file reads only itself."""
+    users = user_settings_paths()
+    if path in users:
+        return [("user", perms)]
+    out = [("project", perms)]
+    if os.path.basename(path) == "settings.json" and os.path.basename(os.path.dirname(path)) == ".claude":
+        for scope, other in (("local", os.path.join(os.path.dirname(path), "settings.local.json")), ("user", users[0])):
+            out.append((scope, perm_object(other, load(other)[0])))
+    return out
+
+
+def plan_rules(path, perms, merge_deny=True):
+    """(rules to append per list, skipped). Appends only; never removes."""
+    seen = [(scope, k, {norm_rule(r) for r in p.get(k, [])}) for scope, p in scopes_for(path, perms)
+            for k in ("allow", "ask", "deny")]
     added, skipped = {"deny": [], "ask": []}, []
     for where, rules in (("deny", PERM_DENY), ("ask", PERM_ASK)):
         for rule in rules:
             if where == "deny" and rule == PERM_MERGE_DENY and not merge_deny:
                 continue
-            found = [k for k in ("allow", "ask", "deny") if rule in perms.get(k, [])]
+            found = ["%s:%s" % (scope, k) for scope, k, have in seen if norm_rule(rule) in have]
             if found:
                 skipped.append({"rule": rule, "found_in": found})
             else:
                 added[where].append(rule)
-    mode = perms.get("defaultMode")
-    report = {"added": added, "skipped": skipped,
-              "defaultMode": {"before": mode, "after": PERM_MODE if mode is None else mode, "changed": mode is None}}
-    if mode is not None:
-        report["defaultMode"]["note"] = "kept"
-    if not added["deny"] and not added["ask"] and mode is not None:
-        return None, report
-    new = dict(perms)
-    for where in ("deny", "ask"):
-        if added[where]:
-            new[where] = list(perms.get(where, [])) + added[where]
-    if mode is None:
-        new["defaultMode"] = PERM_MODE
-    assert new.get("defaultMode") != "bypassPermissions" or mode == "bypassPermissions"
-    return new, report
+    return added, skipped
 
 
-def merge(path, wanted, model=None, permissions=False, merge_deny=True):
+def merge(path, wanted, model=None, permissions=False, merge_deny=True, mode_auto=False):
     path = os.path.realpath(os.path.expanduser(path))
+    if mode_auto and path not in user_settings_paths():
+        raise MergeError("%s: auto only takes effect from user settings (%s); nothing written"
+                         % (path, user_settings_paths()[0]))
     data, st = load(path)
     if model is not None and not isinstance(data.get("model", ""), str):
         raise MergeError("%s: \"model\" is not a string; nothing written" % path)
-    new_perms = None
+    perms = perm_object(path, data) if permissions or mode_auto else {}
+    new_perms, perm_report = dict(perms), {}
     if permissions:
-        new_perms, perm_report = plan_permissions(path, data, merge_deny)
+        added, skipped = plan_rules(path, perms, merge_deny)
+        perm_report.update(added=added, skipped=skipped)
+        for where in ("deny", "ask"):
+            if added[where]:
+                new_perms[where] = list(perms.get(where, [])) + added[where]
+    if mode_auto:
+        mode = perms.get("defaultMode")
+        perm_report["defaultMode"] = {"before": mode, "after": PERM_MODE if mode is None else mode, "changed": mode is None}
+        if mode is None:
+            new_perms["defaultMode"] = PERM_MODE
+        else:
+            perm_report["defaultMode"]["note"] = "kept"
+    assert new_perms.get("defaultMode") in (PERM_MODE, perms.get("defaultMode"))
+    perm_changed = new_perms != perms
     env = dict(data.get("env", {}))
     changed = {k: {"before": env.get(k), "after": v} for k, v in wanted.items() if env.get(k) != v}
     result = {"path": path, "changed": changed, "unchanged": sorted(k for k in wanted if k not in changed)}
     model_changed = model is not None and data.get("model") != model
     if model is not None:
         result["model"] = {"before": data.get("model"), "after": model, "changed": model_changed}
-    if permissions:
+    if permissions or mode_auto:
         result["permissions"] = perm_report
-    if not changed and not model_changed and new_perms is None:
+    if not changed and not model_changed and not perm_changed:
         result["written"] = False
         return result
     if st is not None:
@@ -184,7 +221,7 @@ def merge(path, wanted, model=None, permissions=False, merge_deny=True):
         expected["env"] = env
     if model_changed:
         expected["model"] = model
-    if new_perms is not None:
+    if perm_changed:
         expected["permissions"] = new_perms
     write_atomic(path, expected, st)
     with open(path, encoding="utf-8") as fh:
@@ -214,16 +251,18 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description="Set env keys, the default model (opus only) and/or the tune-up permissions block in Claude Code settings.json (no secrets).")
     ap.add_argument("--set-env", action="append", default=[], metavar="KEY=VALUE")
     ap.add_argument("--set-model", choices=("opus",), help="default session model; only opus is allowed")
-    ap.add_argument("--permissions", action="store_true", help="append the fixed tune-up deny/ask rules; defaultMode auto only when absent")
+    ap.add_argument("--permissions", action="store_true", help="append the fixed tune-up deny/ask rules (no mode)")
+    ap.add_argument("--default-mode-auto", action="store_true", help="permissions.defaultMode auto when absent; user settings file only")
     ap.add_argument("--no-merge-deny", action="store_true", help="with --permissions: leave out the deny of gh pr merge (claude_may_merge true)")
     ap.add_argument("--path", default="~/.claude/settings.json", help="settings file (default ~/.claude/settings.json)")
     args = ap.parse_args(argv)
-    if not args.set_env and not args.set_model and not args.permissions:
-        ap.error("at least one of --set-env / --set-model / --permissions is required")
+    if not (args.set_env or args.set_model or args.permissions or args.default_mode_auto):
+        ap.error("at least one of --set-env / --set-model / --permissions / --default-mode-auto is required")
     if args.no_merge_deny and not args.permissions:
         ap.error("--no-merge-deny needs --permissions")
     try:
-        print(json.dumps(merge(args.path, parse_pairs(args.set_env), args.set_model, args.permissions, not args.no_merge_deny)))
+        print(json.dumps(merge(args.path, parse_pairs(args.set_env), args.set_model, args.permissions,
+                                    not args.no_merge_deny, args.default_mode_auto)))
     except (MergeError, OSError) as e:
         print("error: %s" % e, file=sys.stderr)
         return 1

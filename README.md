@@ -98,7 +98,7 @@ Optional tools and what leaves your machine:
 | Graphify | Code knowledge graph (PyPI `graphifyy`, two y) | Code extraction is local (no LLM); docs, PDFs and images use the session's model. `graphify install` also adds a short graphify section to `~/.claude/CLAUDE.md`, read in every session (setup says so before installing). | `graphify uninstall` from a folder without a `CLAUDE.md`, then delete the `# graphify` section of `~/.claude/CLAUDE.md` by hand, then `uv tool uninstall graphifyy` |
 | ECC | Large skill collection (`affaan-m/ecc`) | Downloads the repo from GitHub. The plugin stays disabled; the catalog and the copies of up to 15 skills you accept are local. | `claude plugin uninstall ecc@ecc`; delete `~/.config/tune-up/ecc-skills/`, `ecc-agents/`, `skills-catalog.md`, `use-map.json` and the copied folders in `~/.claude/skills/` |
 
-Settings changes (`~/.claude/settings.json`, only the `env` keys above and, only if you pick Opus, the default `model`; optionally a `permissions` block of deny/ask rules with `defaultMode: auto`, in the project `.claude/settings.json` by default) go through one script that saves a dated backup first, writes atomically and refuses names that look like secrets.
+Settings changes (`~/.claude/settings.json`, only the `env` keys above and, only if you pick Opus, the default `model`; optionally a `permissions` block of deny/ask rules, in the project `.claude/settings.json` by default, and `defaultMode: auto` only in the user settings, the only place Claude Code honors it) go through one script that saves a dated backup first, writes atomically and refuses names that look like secrets.
 
 ## The flow
 
