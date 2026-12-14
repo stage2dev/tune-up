@@ -99,5 +99,65 @@ class TestB1Apagar(Base):
         self.assertIsNone(self.apagar("rm -rf x", cwd=os.path.join(wt, "sub")))
 
 
+@unittest.skipIf(IS_WIN, "/tmp is POSIX")
+class TestB1Fix1(Base):
+    """Review B1-1: untracked cd, symlink made in the same command, find -exec, push option prefixes."""
+    apagar = TestB1Apagar.apagar
+
+    def setUp(self):
+        super().setUp()
+        self.t = tempfile.mkdtemp(dir="/tmp")
+        self.addCleanup(shutil.rmtree, self.t, True)
+
+    def test_cd_nao_rastreado_pergunta(self):
+        fora, t = self.cwd, self.t
+        for cmd in ["pushd %s && rm -rf x" % fora, "cd $HOME && rm -rf x", 'cd "$HOME" && rm -rf x',
+                    "cd -P %s && rm -rf x" % fora, "cd -- %s && rm -rf x" % fora, "cd - && rm -rf x",
+                    "popd; rm -rf x", "cd ~ && rm -rf x"]:
+            with self.subTest(cmd=cmd):
+                self.assertEqual(self.apagar(cmd, cwd=t), "perguntar")
+        for cmd in ["(cd %s) && rm -rf x" % t, "cd %s; rm -rf x" % t, "cd %s || rm -rf x" % t,
+                    "cd %s/nao && rm -rf x" % t, "cd %s | rm -rf x" % t]:
+            with self.subTest(cmd=cmd):
+                self.assertEqual(self.apagar(cmd, cwd=fora), "perguntar")
+        self.assertEqual(self.apagar("pushd %s && rm -rf %s/x" % (fora, t), cwd=fora), None)  # absolute
+        self.assertIsNone(self.apagar("cd %s && cd . && rm -rf x" % t, cwd=fora))
+
+    def test_symlink_no_mesmo_comando_pergunta(self):
+        fora, t = self.cwd, self.t
+        for cmd in ["ln -s %s %s/l && rm -rf %s/l/" % (fora, t, t), "ln -sfn %s %s/l && rm -rf %s/l/x" % (fora, t, t),
+                    "mv %s/a %s/l && rm -rf %s/l/x" % (t, t, t), "rm -rf %s/nao/" % t]:
+            with self.subTest(cmd=cmd):
+                self.assertEqual(self.apagar(cmd, cwd=t), "perguntar")
+        self.assertIsNone(self.apagar("rm -rf %s/nao" % t, cwd=t))
+
+    def test_find_exec(self):
+        fora = self.cwd
+        for cmd in ["find . -maxdepth 0 -exec rm -rf %s/x \\;" % fora, "find . -exec mv {} %s \\;" % fora,
+                    "find . -exec sh -c 'rm -rf x' \\;", "find . -exec env sh -c x \\;", "find . -okdir bash {} +"]:
+            with self.subTest(cmd=cmd):
+                self.assertEqual(self.apagar(cmd, cwd=self.t), "perguntar")
+        for cmd in ["find . -exec rm -rf {} +", "find . -print", "find . -exec grep x {} \\;"]:
+            with self.subTest(cmd=cmd):
+                self.assertIsNone(self.apagar(cmd, cwd=self.t))
+
+    def test_mv_target_directory(self):
+        for cmd in ["mv a --target-directory=%s" % self.cwd, "mv -t%s a" % self.cwd]:
+            with self.subTest(cmd=cmd):
+                self.assertEqual(self.apagar(cmd, cwd=self.t), "perguntar")
+
+    def test_push_prefixos_e_config(self):
+        for cmd in ["git push --dele origin feat", "git push --del origin feat", "git push --force-w origin feat",
+                    "git push --for origin feat", "git push --mirr origin", "git push --prun origin",
+                    "git -c remote.origin.mirror=true push origin", "git -c alias.x=push x --force",
+                    "git -c remote.origin.push=+refs/heads/*:refs/heads/* push origin"]:
+            with self.subTest(cmd=cmd):
+                self.assertEqual(self.bash(cmd), "perguntar")
+        self.assertEqual(self.bash("git push --force-w origin main"), "bloquear")
+        for cmd in ["git push --dry-run origin feat/x", "git push --repo origin feat/x"]:
+            with self.subTest(cmd=cmd):
+                self.assertIsNone(self.bash(cmd))
+
+
 if __name__ == "__main__":
     unittest.main()
