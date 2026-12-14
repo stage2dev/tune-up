@@ -28,7 +28,7 @@ Run each command as its own Bash call, with no `$(...)`, `;`, `&&`, `|` or `{}` 
    - Cross-check: `git grep -n -E "<pattern>" <each branch found> -- <path>`. `<path>` is the progress file relative to the repo root from step 1. A closed line that is on a branch but missing from the local file = "local progress behind <branch>": say it on the odd line. Do not fix it.
    - For each closed Part, does its branch have a PR? Check `gh pr list --state all --head <branch>`. Closed with no PR, or only on a local branch = pushing and opening the PR depend on the owner. PR merged = landed.
 
-Replace `<plans_dir>` with the value from the context and `<main>` with the main branch from the profile. The progress file is `names.progress` inside the phase folder. The pattern is `names.part_closed` with `{X}` turned into `.*` (never the literal word "closed"). The active phase may also be the one the progress file says is in progress.
+Replace `<plans_dir>` with the value from the context and `<main>` with the main branch from the profile. The progress file is `names.progress` inside the phase folder. The pattern is `names.part_closed` with `{X}` turned into `.*` (never the literal word "closed"). The active phase may also be the one the progress file says is in progress. When the local progress has a heading `names.part_report` at the top, show its latest state line (closed / stopped / need you) and its "Next" line instead of guessing; it never replaces the closed-Part grep.
 
 If background agents of this session exist, count them and say what they do. Do not read their output files.
 

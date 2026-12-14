@@ -11,6 +11,18 @@ Safer autonomy: the Bash hook guards destructive git and deletes, and setup can 
 - The mode is separate: `--default-mode-auto` sets `defaultMode: auto` only when absent and only in the user settings file (Claude Code ignores `auto` from project files; any other path is refused); the recommended path is `--permission-mode auto` per session. `bypassPermissions` is never written.
 - Not proven here: owner proofs C4/C5 (interactive).
 
+## 2.31.0
+
+One phase in one chat: one Part = one fresh context (a `/tune-up:phase` subagent, or a new conversation).
+
+- New `/tune-up:phase`: runs the Parts of a phase in sequence from one chat, one Opus subagent per Part, a short report back; questions go through `AskUserQuestion` and the answer returns by `SendMessage` to the same agent.
+- New `skills/part/subagent.md`: what changes in `part` when it runs as a subagent.
+- New `templates/part-report.md` and names key `part_report`, read by `status`.
+- `sql_prod`: a production SQL write from a subagent (`agent_id` in the hook input) always asks; the owner's authorization in the prompt no longer reaches subagents.
+- Texts: "new conversation; never continue another Part's session" became "one Part = one fresh context" in `plan`, `part`, `handoff`, the phase templates and the README; `plan` and the progress template now write `/tune-up:phase <NNN>` with the per-Part `/goal` as fallback.
+- Requires Claude Code v2.1.304+ (SendMessage resumes a finished subagent).
+- Not proven here: the interactive proofs C3/C4/C5 are the owner's, after install.
+
 ## 2.30.0
 
 Lean Part: Sonnet does more, the coordinator wakes less. Measured on four real Parts before this change: 19 opus executors and no sonnet one, about 40 reviewer calls all on opus (11 of them rechecks), and 105 agent notifications in one Part, each waking the coordinator.

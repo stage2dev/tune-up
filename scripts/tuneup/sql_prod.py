@@ -234,7 +234,8 @@ def ev_prod(d, cfg):
             return None
         sess = ler_sessao(d.get("session_id"))
         pid = d.get("prompt_id")
-        if pid and sess.get("auth_prompt_id") == pid:
+        # a phase runs under one owner prompt: that authorization never reaches a subagent
+        if pid and sess.get("auth_prompt_id") == pid and not d.get("agent_id"):
             return None
         return decisao_pre("perguntar", msg("prod", curto))
     if curto.startswith("list_") or curto.startswith("get_") or curto in LEITURA_MCP:

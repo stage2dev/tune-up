@@ -56,13 +56,15 @@ Each is a query or command, with "today: X - target: Y". Never "got better".
 - Validate:
 - Base item: yes/no (only adds; the per-item route already marks database, security and risk_globs items).
 
-## Parts (one PR and one new conversation per Part; never continue another Part's session)
+## Parts (one PR per Part; one Part = one fresh context: a /tune-up:phase subagent (default) or a new conversation)
 
 | Part | Waves | Prerequisite | Exit gate | Command |
 |---|---|---|---|---|
-| A | 0 | none | <criteria C green + what is written> | `/goal Phase NNN Part A: Wave 0 of {{names.goal}} (<summary>) (new conversation; never continue another Part's session) - follow /tune-up:part. Stop when: "{{names.part_closed}}" in {{names.progress}} OR you wrote {{names.need_you}} OR 40 turns.` |
+| A | 0 | none | <criteria C green + what is written> | `/goal Phase NNN Part A: Wave 0 of {{names.goal}} (<summary>) (one Part = one fresh context: a /tune-up:phase subagent (default) or a new conversation) - follow /tune-up:part. Stop when: "{{names.part_closed}}" in {{names.progress}} OR you wrote {{names.need_you}} OR 40 turns.` |
 
-A Part = 1-2 waves, up to ~8 items or 2 L items; a wave that depends on the owner is its own Part. On closing each Part the coordinator writes the closed marker in `{{names.progress}}` with the next command and STOPS; the owner opens a new context.
+A Part = 1-2 waves, up to ~8 items or 2 L items; a wave that depends on the owner is its own Part. On closing each Part the coordinator writes the closed marker in `{{names.progress}}` with the next command and STOPS; the phase chat (or the owner) opens the next fresh context.
+
+Default: `/tune-up:phase NNN` runs the Parts in one chat, one Opus subagent per Part; the per-Part `/goal` commands are the fallback.
 
 ## {{names.decisions_heading}} (owner, DD/MM)
 

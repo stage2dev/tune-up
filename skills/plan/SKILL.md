@@ -88,6 +88,6 @@ Reread risky items yourself (database, trigger, access rules, external sending).
 
 ## Step 9 - Close
 
-1. Progress document: state, decisions, next owner action, `/goal` commands for ready Parts, each ending with `(new conversation; never continue another Part's session) - follow /tune-up:part. Stop when: "<names.part_closed>" in progress OR you wrote <names.need_you> OR 40 turns.`
+1. Progress document: state, decisions, next owner action, `/tune-up:phase <NNN>` for the phase (stop condition: every Part has "<names.part_closed>" in progress OR you wrote <names.need_you>) and, per ready Part, the fallback `/goal` command ending with `(one Part = one fresh context: a /tune-up:phase subagent (default) or a new conversation) - follow /tune-up:part. Stop when: "<names.part_closed>" in progress OR you wrote <names.need_you> OR 40 turns.`
 2. If the project has a Claude memory, record a short note there (facts that change everything, Parts, decisions).
 3. Short plain answer: the finding that changed the plan, what is decided, what depends on whom, the Part commands. Say nothing was committed.
