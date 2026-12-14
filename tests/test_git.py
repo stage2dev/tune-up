@@ -76,7 +76,7 @@ class TestPush(Base):
         self.assertIsNone(self.bash("git push -u origin feat/x"))
 
     def test_delete(self):
-        self.assertIsNone(self.bash("git push origin --delete feat/x", {"TUNEUP_FAKE_GH_MERGED": "87"}))
+        self.assertEqual(self.bash("git push origin --delete feat/x", {"TUNEUP_FAKE_GH_MERGED": "87"}), "perguntar")  # B1
 
     def test_force_main(self):
         self.assertEqual(self.bash("git push -f origin main"), "bloquear")
@@ -198,7 +198,7 @@ class TestA6PushNaPrincipal(Base):
         self.assertIsNone(self.bash("git merge main"))
 
     def test_delete_main_nao_e_merge(self):
-        self.assertIsNone(self.bash("git push origin --delete main"))
+        self.assertEqual(self.bash("git push origin --delete main"), "bloquear")  # B1
 
 
 class TestA9PosPR(Base):

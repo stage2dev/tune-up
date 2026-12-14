@@ -85,9 +85,12 @@ class TestSegAncestral(SegBase):
 
     def test_comum_passa(self):
         os.makedirs(os.path.join(self.cwd, "dst"))
-        for cmd in ["rm -rf build", "mv a.txt b.txt", "cp -r src dst", "rsync -a src/ dst/", "mv x dst"]:
+        for cmd in ["cp -r src dst", "rsync -a src/ dst/", "rm a.txt"]:
             with self.subTest(cmd=cmd):
                 self.assertIsNone(self.bash(cmd))
+        for cmd in ["rm -rf build", "mv a.txt b.txt", "mv x dst"]:  # B1: outside a safe folder asks
+            with self.subTest(cmd=cmd):
+                self.assertEqual(self.bash(cmd), "perguntar")
 
 
 class TestSegProtectedPaths(SegBase):

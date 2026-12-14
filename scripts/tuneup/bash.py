@@ -3,6 +3,7 @@ import json
 import os
 import re
 import time
+from .bash_apagar import achados_apagar
 from .bash_parse import ESCOPO, TEXTO_PS, analisar_git, comandos, flags_curtas, junta_dir, posicionais, sem_heredoc
 from .config import SEVERIDADE, TESTE
 from .bash_guarda import chamada_contas, chamada_info, chamada_revisao, chamada_rota, citacoes, grava_algo, ln_da_guarda, nega_em_conversa, nivel_do_texto
@@ -311,6 +312,9 @@ def achados_bash(cmd, d, cfg, regras_em=None):
             if not alvos or not scratch or not all(dentro(p, scratch) for p in alvos):
                 add("perguntar", pesq(exe))
 
+        elif exe in ("rm", "mv", "find") and regras_em is None and not voltas:  # Bash's own rm, not PS/cmd's
+            achados.extend(achados_apagar(exe, seg, toks, diretorio, scratch))
+
     # the marketing skills' exact contas.py call cites the plugin root but writes no guard file
     nivel = None if chamada_contas(cmd.strip()) else \
         nivel_do_texto(executor, links, cwd, " ".join(escrita) if escreve else "")
@@ -367,7 +371,7 @@ def repo_livre(diretorio, cfg):
 
 def analisar_push(args, gdir, principais, add, cfg=None):
     cfg = cfg or {}
-    forca, apagar = False, False
+    forca, apagar, poda = False, False, False
     pos = []
     pular = False
     for a in args:
@@ -378,6 +382,8 @@ def analisar_push(args, gdir, principais, add, cfg=None):
             forca = True
         elif a in ("--delete", "-d"):
             apagar = True
+        elif a in ("--mirror", "--prune"):
+            poda = True
         elif a in ("-o", "--push-option", "--repo", "--receive-pack", "--exec"):
             pular = True
         elif a.startswith("--"):
@@ -391,13 +397,14 @@ def analisar_push(args, gdir, principais, add, cfg=None):
             pos.append(a)
     refspecs = pos[1:]
     atual = None
-    alvos = []
+    alvos, apagadas = [], []
     for r in refspecs:
         if r.startswith("+"):
             forca = True
             r = r[1:]
         if r.startswith(":"):
             apagar = True
+            apagadas.append(r[1:].replace("refs/heads/", "", 1))
             continue
         alvo = r.split(":", 1)[1] if ":" in r else r
         if alvo.startswith("refs/heads/"):
@@ -418,8 +425,14 @@ def analisar_push(args, gdir, principais, add, cfg=None):
             if b in principais:
                 add("bloquear", msg("force_main", b))
                 return
-    if apagar:
+    if apagar:  # a decision always; `:feat main` still blocks the push to main
+        na_principal = [b for b in alvos + apagadas if b in principais]
+        add(*(("bloquear", msg("apagar_main", na_principal[0])) if na_principal else
+              ("perguntar", msg("push_apagar", " ".join(alvos + apagadas) or "?"))))
         return
+    if forca or poda:
+        add("perguntar", msg("push_apagar", "--mirror/--prune") if poda else
+            msg("force_push", " ".join(alvos) or "?"))
     if not cfg.get("claude_may_merge") and not cfg.get("commit_on_main"):
         na_principal = [b for b in alvos if b in principais]
         if na_principal and not repo_livre(gdir, cfg):
