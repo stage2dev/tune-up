@@ -3,7 +3,8 @@ import json
 import os
 import re
 import time
-from .bash_parse import ESCOPO, TEXTO_PS, analisar_git, comandos, flags_curtas, junta_dir, posicionais, sem_heredoc
+from .bash_apagar import PastaDoApagar, achados_apagar
+from .bash_parse import ESCOPO, TEXTO_PS, analisar_git, comandos, git_config_perigosa, tipo_push, flags_curtas, junta_dir, posicionais, sem_heredoc
 from .config import SEVERIDADE, TESTE
 from .bash_guarda import chamada_contas, chamada_info, chamada_revisao, chamada_rota, citacoes, grava_algo, ln_da_guarda, nega_em_conversa, nivel_do_texto
 from .escrita import alvos_de_escrita, alvos_que_contem, contem_protegida, protecao_da_guarda
@@ -176,6 +177,7 @@ def achados_bash(cmd, d, cfg, regras_em=None):
     aprender = d.get("prompt_id") and sess.get("aprender_prompt_id") == d.get("prompt_id")
     executor, links, escrita, escreve = [], [], [], False  # for nivel_do_texto
     voltas = []  # a powershell/pwsh/cmd wrapper's own `cd` stays inside it
+    pasta = PastaDoApagar(limpo, cwd)
     for seg, toks in comandos(limpo):
         if toks[:1] == [ESCOPO]:
             diretorio = voltas.pop() if toks[1:] == ["-"] and voltas else diretorio
@@ -202,15 +204,14 @@ def achados_bash(cmd, d, cfg, regras_em=None):
         elif "turno" in niveis and not aprender:
             add("perguntar", msg("prot_perfil_bash"))
         exe = os.path.basename(toks[0])
+        diretorio = pasta.ver(toks, diretorio)  # `cd` moves it; the delete rule trusts only some cds
         if exe == "cd":
-            if len(toks) > 1 and toks[1] != "-":
-                diretorio = junta_dir(diretorio, toks[1])
-            elif len(toks) == 1:
-                diretorio = os.path.expanduser("~")
             continue
 
         if exe == "git":
             gdir, sub, args = analisar_git(toks, diretorio)
+            if git_config_perigosa(toks, sub):
+                add("perguntar", msg("perigoso", "git -c alias.*/remote.*.push/remote.*.mirror"))
             if sub == "stash":
                 s = args[0] if args and not args[0].startswith("-") else None
                 if s in (None, "push", "save"):
@@ -311,6 +312,9 @@ def achados_bash(cmd, d, cfg, regras_em=None):
             if not alvos or not scratch or not all(dentro(p, scratch) for p in alvos):
                 add("perguntar", pesq(exe))
 
+        elif exe in ("rm", "mv", "find") and regras_em is None and not voltas:  # Bash's own rm, not PS/cmd's
+            achados.extend(achados_apagar(exe, seg, toks, diretorio, scratch, pasta))
+
     # the marketing skills' exact contas.py call cites the plugin root but writes no guard file
     nivel = None if chamada_contas(cmd.strip()) else \
         nivel_do_texto(executor, links, cwd, " ".join(escrita) if escreve else "")
@@ -367,20 +371,18 @@ def repo_livre(diretorio, cfg):
 
 def analisar_push(args, gdir, principais, add, cfg=None):
     cfg = cfg or {}
-    forca, apagar = False, False
+    forca, apagar, poda = False, False, False
     pos = []
     pular = False
     for a in args:
         if pular:
             pular = False
             continue
-        if a in ("--force", "-f") or a.startswith("--force-with-lease") or a == "--force-if-includes":
-            forca = True
-        elif a in ("--delete", "-d"):
-            apagar = True
-        elif a in ("-o", "--push-option", "--repo", "--receive-pack", "--exec"):
+        tipo = tipo_push(a)
+        forca, apagar, poda = forca or tipo == "forca", apagar or tipo == "apagar", poda or tipo == "poda"
+        if tipo == "valor":
             pular = True
-        elif a.startswith("--"):
+        elif a.startswith("--") or tipo:
             continue
         elif a.startswith("-") and len(a) > 1:
             if "f" in a[1:]:
@@ -391,13 +393,14 @@ def analisar_push(args, gdir, principais, add, cfg=None):
             pos.append(a)
     refspecs = pos[1:]
     atual = None
-    alvos = []
+    alvos, apagadas = [], []
     for r in refspecs:
         if r.startswith("+"):
             forca = True
             r = r[1:]
         if r.startswith(":"):
             apagar = True
+            apagadas.append(r[1:].replace("refs/heads/", "", 1))
             continue
         alvo = r.split(":", 1)[1] if ":" in r else r
         if alvo.startswith("refs/heads/"):
@@ -418,8 +421,14 @@ def analisar_push(args, gdir, principais, add, cfg=None):
             if b in principais:
                 add("bloquear", msg("force_main", b))
                 return
-    if apagar:
+    if apagar:  # a decision always; `:feat main` still blocks the push to main
+        na_principal = [b for b in alvos + apagadas if b in principais]
+        add(*(("bloquear", msg("apagar_main", na_principal[0])) if na_principal else
+              ("perguntar", msg("push_apagar", " ".join(alvos + apagadas) or "?"))))
         return
+    if forca or poda:
+        add("perguntar", msg("push_apagar", "--mirror/--prune") if poda else
+            msg("force_push", " ".join(alvos) or "?"))
     if not cfg.get("claude_may_merge") and not cfg.get("commit_on_main"):
         na_principal = [b for b in alvos if b in principais]
         if na_principal and not repo_livre(gdir, cfg):

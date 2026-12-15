@@ -2,6 +2,15 @@
 
 Every new rule goes in through `/tune-up:learn`: memory + a change here + a test/eval + a version.
 
+## 2.32.0
+
+Safer autonomy: the Bash hook guards destructive git and deletes, and setup can write a permissions block.
+
+- Bash hook asks before a force push to any branch, a remote ref deletion (`--delete`, `:ref`, `--mirror`, `--prune`, option prefixes, `git -c remote.*.push|mirror` and `alias.*`), and recursive deletes or moves (`rm -r` variants, `/bin/rm`, `xargs rm`, `find -delete` / `-exec`, `mv`) unless every target is literal and inside the scratchpad, `/tmp` or the current linked worktree. An untracked `cd` or a symlink made in the same command asks. PowerShell `Remove-Item` is not covered yet.
+- `/tune-up:setup` step (d3) offers permission rules through `settings_merge.py --permissions`: project `.claude/settings.json` by default, user settings only if asked. Appends deny `Read(.env*)`, `Bash(gh pr merge *)` (left out with `--no-merge-deny` for `claude_may_merge`), `Bash(supabase db reset *)` and ask `git reset --hard`, `git clean`, `git branch -D`, `mcp__supabase__apply_migration`, `mcp__supabase__delete_branch`; skips an entry already in allow/ask/deny of the target, the project `settings.local.json` or the user settings (read only; `Bash(x:*)` counts as `Bash(x *)`), never removes a rule; dated backup, atomic write, read-back.
+- The mode is separate: `--default-mode-auto` sets `defaultMode: auto` only when absent and only in the user settings file (Claude Code ignores `auto` from project files; any other path is refused); the recommended path is `--permission-mode auto` per session. `bypassPermissions` is never written.
+- Not proven here: owner proofs C4/C5 (interactive).
+
 ## 2.31.0
 
 One phase in one chat: one Part = one fresh context (a `/tune-up:phase` subagent, or a new conversation).

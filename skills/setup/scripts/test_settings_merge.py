@@ -21,6 +21,12 @@ class SettingsMergeTest(unittest.TestCase):
         self.tmp = os.path.realpath(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, self.tmp, True)
         self.path = os.path.join(self.tmp, "settings.json")
+        # never the real user settings: HOME and CLAUDE_CONFIG_DIR point inside the temp dir
+        self.home = os.path.join(self.tmp, "home")
+        self.cfg = os.path.join(self.tmp, "cfg")
+        env = mock.patch.dict(os.environ, {"HOME": self.home, "CLAUDE_CONFIG_DIR": self.cfg})
+        env.start()
+        self.addCleanup(env.stop)
 
     def write(self, text):
         with open(self.path, "w", encoding="utf-8") as fh:
@@ -247,6 +253,173 @@ class SettingsMergeTest(unittest.TestCase):
         text = open(os.path.join(HERE, "..", "SKILL.md"), encoding="utf-8").read()
         self.assertIn("Keep runs nothing", text)
         self.assertEqual(set(re.findall(r"--set-model\s+(\w+)", text)), {"opus"})
+
+    # --permissions (B2)
+    def perm(self, *extra):
+        return self.cli("--permissions", *extra)
+
+    def test_permissions_new_project_file(self):
+        self.path = os.path.join(self.tmp, "repo", ".claude", "settings.json")
+        code, so, _ = self.perm()
+        self.assertEqual(code, 0)
+        got = json.loads(self.read())
+        self.assertEqual(got, {"permissions": {"deny": list(settings_merge.PERM_DENY),
+                                               "ask": list(settings_merge.PERM_ASK)}})
+        res = json.loads(so)
+        self.assertTrue(res["written"])
+        self.assertNotIn("backup", res)
+        self.assertNotIn("defaultMode", res["permissions"])
+        self.assertNotIn("Bash(rm -rf *)", self.read())
+        self.assertNotIn("push", self.read())
+
+    def test_permissions_keeps_rules_no_duplicates_other_keys(self):
+        orig = {"model": "opus", "env": {"A": "1"}, "hooks": {"x": 1},
+                "permissions": {"allow": ["Read", "Bash(git clean *)"], "deny": ["Bash(curl *)", "Read(.env*)"],
+                                "ask": ["Bash(npm *)"], "additionalDirectories": ["/x"], "defaultMode": "default"}}
+        self.write(json.dumps(orig))
+        code, so, _ = self.perm()
+        self.assertEqual(code, 0)
+        got = json.loads(self.read())
+        p = got["permissions"]
+        self.assertEqual(p["allow"], ["Read", "Bash(git clean *)"])
+        self.assertEqual(p["deny"], ["Bash(curl *)", "Read(.env*)", "Bash(gh pr merge *)", "Bash(supabase db reset *)"])
+        self.assertNotIn("Bash(git clean *)", p["ask"])
+        self.assertEqual(p["ask"][0], "Bash(npm *)")
+        self.assertEqual(p["defaultMode"], "default")
+        self.assertEqual(p["additionalDirectories"], ["/x"])
+        self.assertEqual({k: v for k, v in got.items() if k != "permissions"},
+                         {k: v for k, v in orig.items() if k != "permissions"})
+        res = json.loads(so)["permissions"]
+        self.assertIn({"rule": "Bash(git clean *)", "found_in": ["project:allow"]}, res["skipped"])
+        self.assertIn({"rule": "Read(.env*)", "found_in": ["project:deny"]}, res["skipped"])
+        self.assertNotIn("defaultMode", res)
+        self.assertEqual(len(self.backups()), 1)
+        with open(os.path.join(self.tmp, self.backups()[0]), encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh), orig)
+
+    def test_permissions_second_run_writes_nothing(self):
+        self.write("{}")
+        self.assertEqual(self.perm()[0], 0)
+        before, baks = self.read(), self.backups()
+        code, so, _ = self.perm()
+        self.assertEqual(code, 0)
+        self.assertFalse(json.loads(so)["written"])
+        self.assertEqual(self.read(), before)
+        self.assertEqual(self.backups(), baks)
+
+    def test_permissions_bypass_kept_never_written(self):
+        self.path = os.path.join(self.cfg, "settings.json")
+        os.makedirs(self.cfg)
+        self.write(json.dumps({"permissions": {"defaultMode": "bypassPermissions"}}))
+        code, so, _ = self.perm("--default-mode-auto")
+        self.assertEqual(code, 0)
+        self.assertEqual(json.loads(self.read())["permissions"]["defaultMode"], "bypassPermissions")
+        self.assertEqual(json.loads(so)["permissions"]["defaultMode"]["note"], "kept")
+        os.remove(self.path)
+        self.perm("--no-merge-deny", "--default-mode-auto")
+        self.assertEqual(json.loads(self.read())["permissions"]["defaultMode"], "auto")
+        consts = (settings_merge.PERM_MODE,) + settings_merge.PERM_DENY + settings_merge.PERM_ASK
+        self.assertFalse(any("bypass" in c for c in consts))
+
+    def test_permissions_no_merge_deny(self):
+        code, so, _ = self.perm("--no-merge-deny")
+        self.assertEqual(code, 0)
+        self.assertEqual(json.loads(self.read())["permissions"]["deny"], ["Read(.env*)", "Bash(supabase db reset *)"])
+        self.assertNotEqual(self.cli("--no-merge-deny")[0], 0)
+
+    def test_permissions_bad_shapes_write_nothing(self):
+        for bad in ('{"permissions": []}', '{"permissions": {"deny": "Read"}}',
+                    '{"permissions": {"ask": {}}}', '{"permissions": {"allow": "x"}}'):
+            self.write(bad)
+            code, so, se = self.perm()
+            self.assertEqual(code, 1, bad)
+            self.assertIn("nothing written", se)
+            self.assertEqual(self.read(), bad)
+            self.assertEqual(self.backups(), [])
+
+    def test_permissions_with_env_in_one_call(self):
+        self.write('{"env": {"X": "1"}}')
+        code, so, _ = self.cli("--permissions", "--set-env", FLAG)
+        self.assertEqual(code, 0)
+        got = json.loads(self.read())
+        self.assertEqual(got["env"], {"X": "1", "CLAUDE_CODE_ENABLE_FUNCTION_HOOKS": "1"})
+        self.assertNotIn("defaultMode", got["permissions"])
+        self.assertEqual(len(self.backups()), 1)
+
+    # --default-mode-auto only from user settings (Claude Code ignores auto in project files)
+    def test_mode_auto_refused_outside_user_settings(self):
+        for path in (os.path.join(self.tmp, "repo", ".claude", "settings.json"), self.path):
+            self.path = path
+            code, so, se = self.cli("--default-mode-auto", "--permissions")
+            self.assertEqual(code, 1)
+            self.assertIn("auto only takes effect from user settings", se)
+            self.assertFalse(os.path.exists(path))
+
+    def test_mode_auto_user_file_both_dirs_and_kept(self):
+        for d in (self.cfg, os.path.join(self.home, ".claude")):
+            self.path = os.path.join(d, "settings.json")
+            code, so, _ = self.cli("--default-mode-auto")
+            self.assertEqual(code, 0, so)
+            self.assertEqual(json.loads(self.read()), {"permissions": {"defaultMode": "auto"}})
+        self.write(json.dumps({"permissions": {"defaultMode": "plan", "allow": ["Read"]}}))
+        code, so, _ = self.cli("--default-mode-auto", "--permissions")
+        got = json.loads(self.read())["permissions"]
+        self.assertEqual((got["defaultMode"], got["allow"]), ("plan", ["Read"]))
+        self.assertEqual(json.loads(so)["permissions"]["defaultMode"],
+                         {"before": "plan", "after": "plan", "changed": False, "note": "kept"})
+        self.assertEqual(got["deny"], list(settings_merge.PERM_DENY))
+
+    # skip checks every scope of a project file
+    def put(self, path, obj):
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(obj if isinstance(obj, str) else json.dumps(obj))
+
+    def slurp(self, path):
+        with open(path, encoding="utf-8") as fh:
+            return fh.read()
+
+    def test_project_skips_rules_from_local_and_user(self):
+        self.path = os.path.join(self.tmp, "repo", ".claude", "settings.json")
+        local = os.path.join(self.tmp, "repo", ".claude", "settings.local.json")
+        user = os.path.join(self.cfg, "settings.json")
+        self.put(local, {"permissions": {"allow": ["Bash(git clean *)"]}})
+        self.put(user, {"permissions": {"ask": ["Read(.env*)"], "allow": ["Bash(gh pr merge:*)"]}})
+        before = [self.slurp(f) for f in (local, user)]
+        code, so, _ = self.perm()
+        self.assertEqual(code, 0)
+        res = json.loads(so)["permissions"]
+        self.assertIn({"rule": "Bash(git clean *)", "found_in": ["local:allow"]}, res["skipped"])
+        self.assertIn({"rule": "Read(.env*)", "found_in": ["user:ask"]}, res["skipped"])
+        self.assertIn({"rule": "Bash(gh pr merge *)", "found_in": ["user:allow"]}, res["skipped"])
+        self.assertEqual(json.loads(self.read())["permissions"]["deny"], ["Bash(supabase db reset *)"])
+        self.assertEqual([self.slurp(f) for f in (local, user)], before)
+
+    def test_project_bad_readonly_scope_writes_nothing(self):
+        self.path = os.path.join(self.tmp, "repo", ".claude", "settings.json")
+        for other, bad in ((os.path.join(self.tmp, "repo", ".claude", "settings.local.json"), "{bad"),
+                           (os.path.join(self.cfg, "settings.json"), '{"permissions": {"allow": "x"}}')):
+            self.put(other, bad)
+            code, so, se = self.perm()
+            self.assertEqual(code, 1, other)
+            self.assertIn("nothing written", se)
+            self.assertFalse(os.path.exists(self.path))
+            os.remove(other)
+
+    def test_user_target_reads_only_itself(self):
+        self.path = os.path.join(self.cfg, "settings.json")
+        self.put(os.path.join(self.home, ".claude", "settings.json"), "{bad")
+        self.put(os.path.join(self.cfg, "settings.local.json"), "{bad")
+        code, so, se = self.perm()
+        self.assertEqual(code, 0, se)
+        self.assertEqual(json.loads(so)["permissions"]["skipped"], [])
+
+    def test_legacy_colon_form_counts_as_same(self):
+        self.write(json.dumps({"permissions": {"allow": ["Bash(gh pr merge:*)"]}}))
+        code, so, _ = self.perm()
+        self.assertNotIn("Bash(gh pr merge *)", json.loads(self.read())["permissions"]["deny"])
+        self.assertIn({"rule": "Bash(gh pr merge *)", "found_in": ["project:allow"]},
+                      json.loads(so)["permissions"]["skipped"])
 
 
 if __name__ == "__main__":

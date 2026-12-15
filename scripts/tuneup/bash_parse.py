@@ -258,6 +258,41 @@ def analisar_git(toks, cwd):
     return d, None, []
 
 
+def git_config_perigosa(toks, sub):
+    """`git -c alias.x=...` (always) or `-c remote.*.push|mirror=...` on a push: the guard cannot
+    read what really runs (`--config-env` too)."""
+    for j, t in enumerate(toks[1:], 1):
+        if t in ("-c", "--config-env") and j + 1 < len(toks):
+            chave = toks[j + 1]
+        elif t.startswith("--config-env="):
+            chave = t.split("=", 1)[1]
+        else:
+            continue
+        chave = chave.split("=", 1)[0].lower()
+        if chave.startswith("alias.") or (sub == "push" and chave.startswith("remote.") and
+                                         chave.endswith((".push", ".mirror"))):
+            return True
+    return False
+
+
+PUSH_LONGAS = {"--force": "forca", "--force-with-lease": "forca", "--force-if-includes": "forca",
+               "--delete": "apagar", "--mirror": "poda", "--prune": "poda", "--push-option": "valor",
+               "--repo": "valor", "--receive-pack": "valor", "--exec": "valor"}
+
+
+def tipo_push(a):
+    """Kind of a `git push` option: forca/apagar/poda/valor (takes the next word) or None. git takes
+    any unique prefix of a long option, so a prefix of a dangerous one counts as that one."""
+    if a == "-o":
+        return "valor"
+    nome = a.split("=", 1)[0]
+    if not a.startswith("--") or len(nome) < 3:
+        return None
+    tipos = {t for o, t in PUSH_LONGAS.items() if o.startswith(nome)}
+    perigo = [t for t in ("forca", "apagar", "poda") if t in tipos]
+    return perigo[0] if perigo else ("valor" if tipos and "=" not in a else None)
+
+
 def flags_curtas(args, com_valor, ate_duplo=True):
     """Letras das flags curtas (antes da 1ª que leva valor), e flags longas."""
     letras, longas = set(), set()
