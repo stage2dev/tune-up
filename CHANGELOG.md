@@ -2,6 +2,16 @@
 
 Every new rule goes in through `/tune-up:learn`: memory + a change here + a test/eval + a version.
 
+## 2.34.0
+
+Parts side by side inside Orca.
+
+- `/tune-up:phase` runs up to 2 Orca workers at once when the second Part has its prerequisites merged, shares no file with the running one (or with an open PR) and at most one of them has a migration. The request may set another number; 1 = in sequence.
+- Several phases in one queue: `/tune-up:phase 201 203 C`.
+- The Parts table of the goal has a "Side by side" column, filled by the plan.
+- A worker edits only its own lines of progress and merges a moved main before the last checker.
+- Without Orca nothing changes: one Part at a time.
+
 ## 2.33.0
 
 Each Part in its own Orca session, and a leaner coordinator.

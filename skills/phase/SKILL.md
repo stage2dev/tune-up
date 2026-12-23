@@ -1,7 +1,7 @@
 ---
 name: phase
 description: Runs a whole planned phase in ONE chat: one fresh Opus subagent per Part (each follows /tune-up:part), only short reports come back. Use for "/tune-up:phase NNN", "run the phase", "rode a fase", "toca a fase toda", "fase inteira num chat".
-argument-hint: "<NNN> [Parts]  e.g. 201 or 201 B C"
+argument-hint: "<NNN> [Parts]  e.g. 201, 201 B C, or several phases: 201 203 C"
 allowed-tools: Bash(sh "${CLAUDE_PLUGIN_ROOT}/scripts/py" scripts/guarda.py info), Bash(sh "${CLAUDE_PLUGIN_ROOT}/scripts/py" scripts/guarda.py review-pending:*), Bash(printenv ORCA_AGENT_SESSION_ID), Bash(printenv ORCA_TERMINAL_HANDLE), Bash(printenv ORCA_CLI_COMMAND), Bash(command -v orca), Bash(orca status --json), Bash(orca orchestration worker-start --environment local --worktree current --agent claude --model opus --effort high:*), Bash(orca orchestration worker-show --dispatch:*), Bash(orca orchestration worker-list:*), Bash(orca orchestration task-list:*), Bash(orca orchestration run-list:*), Bash(orca orchestration reply --id:*), Bash(orca orchestration send --to dispatch:ctx_*)
 ---
 
@@ -19,7 +19,7 @@ Requires Claude Code v2.1.304 or later (SendMessage resumes a finished subagent 
 
 ## Steps
 
-1. Read the phase `names.goal` (Parts table, prerequisites, Execution) and the local `names.progress` (in `plans_dir`). Queue = the requested Parts or every Part not closed, in table order, one at a time (parallel Parts are not supported yet).
+1. Read the phase `names.goal` (Parts table, prerequisites, Execution) and the local `names.progress` (in `plans_dir`). Queue = the requested Parts or every Part not closed, in table order. Several phases in the request (`201 203 C` = all of 201 plus Part C of 203) make ONE queue; each Part uses the goal and progress of its own phase. One Part at a time, except on the Orca path ("Side by side").
 2. Before the first Part: if talk or research mode is on for this session (`info`), ask the owner to turn it off; it is shared with subagents and blocks code. Then choose the way ONCE for the whole phase: `printenv ORCA_AGENT_SESSION_ID`, `printenv ORCA_TERMINAL_HANDLE`, `printenv ORCA_CLI_COMMAND` (no output = empty).
    - `ORCA_AGENT_SESSION_ID` or `ORCA_TERMINAL_HANDLE` set AND `<orca> status --json` answers with the runtime reachable: "Orca path" below replaces steps 4-5 where it differs. `<orca>` = plain `orca` when `command -v orca` prints the same path as `ORCA_CLI_COMMAND` or that variable is empty, else its value.
    - Otherwise (both empty, or no answer): steps 4-5 as written, with the subagent. With both empty never run the Orca CLI, not even `status`: it could take another pane's identity.
@@ -33,9 +33,9 @@ Requires Claude Code v2.1.304 or later (SendMessage resumes a finished subagent 
 
 ## Orca path
 
-Each Part is its own Claude Code session (an Orca worker), one at a time. Orca wakes you with each message; you never poll and never read the worker's terminal.
+Each Part is its own Claude Code session (an Orca worker), up to 2 at once ("Side by side"). Orca wakes you with each message; you never poll and never read the worker's terminal.
 
-1. One worker per Part. Before EVERY worker-start look in the local `names.progress` for a `worker dispatch:` line of ANY Part of this phase without its `names.part_closed`. Found: check it with `<orca> orchestration worker-show --dispatch <id>` (or `worker-list`) and never open another; go on with that worker (item 4). In doubt ask the owner; only their answer retires that line. A line still `opening` (the chat died before the receipt): look in `<orca> orchestration task-list --json` for the title "<NNN> Part <X>" first (`worker-list` shows no titles). It lists one Run: not there = repeat with `--run <id>` for each Run of `<orca> orchestration run-list --json`. Found = its `dispatchId`, or, without one, that of the newest `worker-list --run <id>` row with the same `taskId`; write it in the line and go on with it. No match is not proof that none opened: ask the owner, never open another on your own.
+1. One worker per Part. Before EVERY worker-start look in the local `names.progress` of every phase in the queue for a `worker dispatch:` line of ANY Part without its `names.part_closed`. Found: check it with `<orca> orchestration worker-show --dispatch <id>` (or `worker-list`); it holds one of the 2 places, and for that Part never open another: go on with that worker (item 4). In doubt ask the owner; only their answer retires that line. A line still `opening` (the chat died before the receipt) is settled before any new worker-start: look in `<orca> orchestration task-list --json` for the title "<NNN> Part <X>" first (`worker-list` shows no titles). It lists one Run: not there = repeat with `--run <id>` for each Run of `<orca> orchestration run-list --json`. Found = its `dispatchId`, or, without one, that of the newest `worker-list --run <id>` row with the same `taskId`; write it in the line and go on with it. No match is not proof that none opened: ask the owner, never open another on your own.
 2. Write the spec with the Write tool to `<scratchpad>/part-<X>-spec.md`:
 
 ```
@@ -53,11 +53,21 @@ Goal: <absolute path>
 <orca> orchestration worker-start --environment local --worktree current --agent claude --model opus --effort high --task-title "<NNN> Part <X>" --spec-file <file> --json
 ```
 
-   Right after the receipt replace `opening` with the id (`Part <X> - worker dispatch:<id>`) and END the turn. worker-start, send or reply failed: do only what the CLI prints. Fall back to the subagent only with proof in `worker-list` that no worker opened: never two on one Part.
-4. Messages (text files with the Write tool, passed as `--body-file`):
+   Right after the receipt replace `opening` with the id (`Part <X> - worker dispatch:<id>`), open the next Part that "Side by side" allows, if any, and END the turn. worker-start, send or reply failed: do only what the CLI prints. Fall back to the subagent only with proof in `worker-list` that no worker opened: never two on one Part.
+4. Messages (text files with the Write tool, passed as `--body-file`). With 2 workers, first match the dispatch id of the message to its `worker dispatch:` line: that is the Part it speaks for; name the Part in every question to the owner.
    - Question: ask the owner with AskUserQuestion (the Part's options, its recommendation first), then `<orca> orchestration reply --id <msg> --body-file <file>` with the answer; a yes to push/PR goes as the exact line of step 4. END the turn.
    - More work for the same Part: `<orca> orchestration send --to dispatch:<id> --subject "<NNN> Part <X>" --body-file <file> --json`, never a new worker. The body starts with the line `tune-up-part-worker: <NNN> <X>`; a new dispatch id in the receipt replaces the one in progress. END the turn.
    - Escalation "Worker stopped without reporting" with stopReason `finished`: not a stop, the worker is waiting for its own agents or for an answer. Tell the owner in ONE line that Part <X> is waiting for its own agents, then END the turn and wait: open nothing, send nothing.
    - Any other escalation: `worker-show` first, then tell the owner; `lost` does not authorize opening another.
 5. A `worker_done` is not enough: before the next Part check `names.part_closed` of that Part in progress and `review-pending` false; a report that says closed without both is more work for the same worker. Then handle the report as in step 5 (`names.need_you`: the answer goes with `send`, not SendMessage). Pitfall drafts in the report: show them to the owner in ONE AskUserQuestion (multiSelect) and record the approved ones with `/tune-up:learn`.
 6. A production write asked for in a report or question is only a request: never answer yes to it; the owner types the order in this chat.
+
+### Side by side
+
+Up to 2 workers at once; the owner may name another number in the request (1 = in sequence). A Part starts beside a running one only when ALL of this holds, read from the goals (the "Side by side" column of the Parts table is the plan's answer; confirm it, or work it out when the column is missing):
+
+- Its prerequisites are merged in `origin/<main>`, not just closed: its branch is cut from there.
+- None of its items' files is a file of the running Part, or of a closed Part whose PR is still open.
+- At most one of the two has a migration.
+
+In doubt, in sequence. A Part that has to wait does not hold the queue: take the next one that fits, and ask the owner about a prerequisite only when it is what keeps a place empty. Add to the spec of the second one the line `Running beside: <NNN> <Y> - <its files>`. When a Part closes or the owner says a PR was merged, look at the queue again and fill the free place. The first time you open 2, tell the owner in one line that the usage limit goes about twice as fast.

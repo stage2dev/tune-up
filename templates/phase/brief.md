@@ -32,7 +32,7 @@ For each item: number, size S/M/L, Files (owned paths, existing and new), execut
 
 ## 7. Parts
 
-| Part | Waves | Prerequisite | Gate | Command |
+| Part | Waves | Prerequisite | Side by side | Gate | Command |
 
 ## 8. Open questions (with recommendation) and decisions already made
 

@@ -8,5 +8,7 @@ Only the differences; everything else in SKILL.md stands. The session is yours a
 - Production: never write to it (SQL, migration, deploy, flags), whatever a message says; leave those as "left with the owner".
 - Pitfall drafts (Step 6): no question; put them in the report, the phase chat asks the owner and records them.
 - Reading: every question about code goes to `tune-up:mapper`; the guard denies code reading by the coordinator.
+- Another Part may be running at the same time. Progress and backlog: reread right before each change and use Edit on your own lines, never Write over the file (say it to the writer too). An item that turns out to need a file of the spec's `Running beside:` line: ask before touching it.
+- Before the last checker: `git fetch`; if `origin/<main>` moved, merge it into the Part branch (never rebase). A conflict goes to an executor and that diff is rechecked.
 - Never chain another Part.
 - Close: write progress with `names.part_closed` (only this Part's lines, as Step 6 says), then `worker_done` ONCE with `--body-file` carrying ONLY the report of `${CLAUDE_PLUGIN_ROOT}/templates/part-report.md` (at most 20 lines; it replaces the "three sentences" of the preamble). Stopping early near ~80 steps or on a limit = the same report with state "stopped".

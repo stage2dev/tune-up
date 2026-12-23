@@ -58,11 +58,11 @@ Each is a query or command, with "today: X - target: Y". Never "got better".
 
 ## Parts (one PR per Part; one Part = one fresh context: a /tune-up:phase subagent (default) or a new conversation)
 
-| Part | Waves | Prerequisite | Exit gate | Command |
-|---|---|---|---|---|
-| A | 0 | none | <criteria C green + what is written> | `/goal Phase NNN Part A: Wave 0 of {{names.goal}} (<summary>) (one Part = one fresh context: a /tune-up:phase subagent (default) or a new conversation) - follow /tune-up:part. Stop when: "{{names.part_closed}}" in {{names.progress}} OR you wrote {{names.need_you}} OR 40 turns.` |
+| Part | Waves | Prerequisite | Side by side | Exit gate | Command |
+|---|---|---|---|---|---|
+| A | 0 | none | <Parts, or "none"> | <criteria C green + what is written> | `/goal Phase NNN Part A: Wave 0 of {{names.goal}} (<summary>) (one Part = one fresh context: a /tune-up:phase subagent (default) or a new conversation) - follow /tune-up:part. Stop when: "{{names.part_closed}}" in {{names.progress}} OR you wrote {{names.need_you}} OR 40 turns.` |
 
-A Part = 1-2 waves, up to ~8 items or 2 L items; a wave that depends on the owner is its own Part. On closing each Part the coordinator writes the closed marker in `{{names.progress}}` with the next command and STOPS; the phase chat (or the owner) opens the next fresh context.
+A Part = 1-2 waves, up to ~8 items or 2 L items; a wave that depends on the owner is its own Part. Side by side = the Parts that may run at the same time as this one: no prerequisite between them, no file in common in their items, at most one with a migration. Between two equal ways of cutting the Parts, take the one that shares no file. On closing each Part the coordinator writes the closed marker in `{{names.progress}}` with the next command and STOPS; the phase chat (or the owner) opens the next fresh context.
 
 Default: `/tune-up:phase NNN` runs the Parts in one chat, one Opus subagent per Part; the per-Part `/goal` commands are the fallback.
 
