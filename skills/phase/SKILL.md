@@ -2,7 +2,7 @@
 name: phase
 description: Runs a whole planned phase in ONE chat: one fresh Opus subagent per Part (each follows /tune-up:part), only short reports come back. Use for "/tune-up:phase NNN", "run the phase", "rode a fase", "toca a fase toda", "fase inteira num chat".
 argument-hint: "<NNN> [Parts]  e.g. 201 or 201 B C"
-allowed-tools: Bash(sh "${CLAUDE_PLUGIN_ROOT}/scripts/py" scripts/guarda.py info), Bash(sh "${CLAUDE_PLUGIN_ROOT}/scripts/py" scripts/guarda.py review-pending:*), Bash(printenv ORCA_AGENT_SESSION_ID), Bash(printenv ORCA_TERMINAL_HANDLE), Bash(printenv ORCA_CLI_COMMAND), Bash(command -v orca), Bash(orca status --json), Bash(orca orchestration worker-start --environment local --worktree current --agent claude --model opus --effort high:*), Bash(orca orchestration worker-show --dispatch:*), Bash(orca orchestration worker-list:*), Bash(orca orchestration reply --id:*), Bash(orca orchestration send --to dispatch:ctx_*)
+allowed-tools: Bash(sh "${CLAUDE_PLUGIN_ROOT}/scripts/py" scripts/guarda.py info), Bash(sh "${CLAUDE_PLUGIN_ROOT}/scripts/py" scripts/guarda.py review-pending:*), Bash(printenv ORCA_AGENT_SESSION_ID), Bash(printenv ORCA_TERMINAL_HANDLE), Bash(printenv ORCA_CLI_COMMAND), Bash(command -v orca), Bash(orca status --json), Bash(orca orchestration worker-start --environment local --worktree current --agent claude --model opus --effort high:*), Bash(orca orchestration worker-show --dispatch:*), Bash(orca orchestration worker-list:*), Bash(orca orchestration task-list:*), Bash(orca orchestration run-list:*), Bash(orca orchestration reply --id:*), Bash(orca orchestration send --to dispatch:ctx_*)
 ---
 
 # Run a phase in one chat
@@ -35,7 +35,7 @@ Requires Claude Code v2.1.304 or later (SendMessage resumes a finished subagent 
 
 Each Part is its own Claude Code session (an Orca worker), one at a time. Orca wakes you with each message; you never poll and never read the worker's terminal.
 
-1. One worker per Part. Before EVERY worker-start look in the local `names.progress` for a `worker dispatch:` line of ANY Part of this phase without its `names.part_closed`. Found: check it with `<orca> orchestration worker-show --dispatch <id>` (or `worker-list`) and never open another; go on with that worker (item 4). In doubt ask the owner; only their answer retires that line. A line still `opening` (the chat died before the receipt): look in `worker-list` for "<NNN> Part <X>" first; found = write its id in the line and go on with it; never open another without proof there that none opened.
+1. One worker per Part. Before EVERY worker-start look in the local `names.progress` for a `worker dispatch:` line of ANY Part of this phase without its `names.part_closed`. Found: check it with `<orca> orchestration worker-show --dispatch <id>` (or `worker-list`) and never open another; go on with that worker (item 4). In doubt ask the owner; only their answer retires that line. A line still `opening` (the chat died before the receipt): look in `<orca> orchestration task-list --json` for the title "<NNN> Part <X>" first (`worker-list` shows no titles). It lists one Run: not there = repeat with `--run <id>` for each Run of `<orca> orchestration run-list --json`. Found = its `dispatchId`, or, without one, that of the newest `worker-list --run <id>` row with the same `taskId`; write it in the line and go on with it. No match is not proof that none opened: ask the owner, never open another on your own.
 2. Write the spec with the Write tool to `<scratchpad>/part-<X>-spec.md`:
 
 ```

@@ -177,6 +177,11 @@ class TextosAgentes(unittest.TestCase):
                   "the owner types the order in this chat", "worker dispatch:<id>",
                   "`Part <X> - worker dispatch:opening`", "waiting for its own agents"):
             self.assertIn(k, orca, k)
+        # worker-list rows carry no title: only task-list can find a worker by its Part
+        abrindo = next(l for l in orca.splitlines() if l.startswith("1. ")).split("A line still `opening`")[1]
+        for k in ('orchestration task-list --json` for the title "<NNN> Part <X>"', "--run <id>", "same `taskId`",
+                  "No match is not proof", "ask the owner"):
+            self.assertIn(k, abrindo, k)
 
     def test_worker_mode(self):
         w = read("skills/part/worker.md")
@@ -325,7 +330,7 @@ class ComandosDaRevisao(PromptBase):
     def test_guard_lets_the_orca_lines_pass(self):
         ph = read("skills/phase/SKILL.md")
         cmds = re.findall(r"^<orca> .*$|(?<=`)(?:<orca>|printenv) [^`]+(?=`)", ph, re.M)
-        self.assertEqual(len(cmds), 8)
+        self.assertEqual(len(cmds), 10)
         livres = [r[:-2] if r.endswith(":*") else r.rstrip("*") for r in re.findall(r"Bash\(([^()]*)\)", ph.splitlines()[4])]
         for c in cmds:
             for a, b in (("<orca>", "orca"), ("dispatch:<id>", "dispatch:ctx_1"), ("<id>", "ctx_1"), ("<msg>", "msg_1"),
