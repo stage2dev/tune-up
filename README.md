@@ -97,6 +97,7 @@ Optional tools and what leaves your machine:
 | Ponytail | "Smallest change" helper (`DietrichGebert/ponytail`) | Keeps a local cost/token ledger in `~/.config/ponytail/` (tune-up installs it with the ledger off); nothing leaves the machine unless you set its `webhookUrl` (unverified). | `claude plugin uninstall ponytail@ponytail` |
 | Graphify | Code knowledge graph (PyPI `graphifyy`, two y) | Code extraction is local (no LLM); docs, PDFs and images use the session's model. `graphify install` also adds a short graphify section to `~/.claude/CLAUDE.md`, read in every session (setup says so before installing). | `graphify uninstall` from a folder without a `CLAUDE.md`, then delete the `# graphify` section of `~/.claude/CLAUDE.md` by hand, then `uv tool uninstall graphifyy` |
 | ECC | Large skill collection (`affaan-m/ecc`) | Downloads the repo from GitHub. The plugin stays disabled; the catalog and the copies of up to 15 skills you accept are local. | `claude plugin uninstall ecc@ecc`; delete `~/.config/tune-up/ecc-skills/`, `ecc-agents/`, `skills-catalog.md`, `use-map.json` and the copied folders in `~/.claude/skills/` |
+| Orca (recommended) | Desktop app that runs agents in parallel worktrees (`stablyai/orca`); lets `/tune-up:phase` open each Part in its own session | Pseudonymous product telemetry to PostHog, without prompts or file contents (off in Settings → Privacy). Its accounts, mobile and sharing features send their own data. New Claude sessions start with full access. | `brew uninstall --cask stablyai/orca/orca` on macOS; otherwise the system uninstaller |
 
 Settings changes (`~/.claude/settings.json`, only the `env` keys above and, only if you pick Opus, the default `model`; optionally a `permissions` block of deny/ask rules, in the project `.claude/settings.json` by default, and `defaultMode: auto` only in the user settings, the only place Claude Code honors it) go through one script that saves a dated backup first, writes atomically and refuses names that look like secrets.
 
@@ -126,12 +127,12 @@ All commands are `/tune-up:<name>`.
 
 | Command | What it does |
 |---|---|
-| `setup` | First-run setup: language, name, reply style, optional tools, `user.json`. |
+| `setup` | First-run setup: language, name, reply style, optional tools (Orca recommended), `user.json`. |
 | `talk` | Talk mode: interview, brainstorm and persona debate that turn an idea into documents; no code. |
 | `new-project` | Creates a project folder with git, docs, plans, tests, CI and agent rules from the vision. You choose the stack. |
 | `design` | Builds the design system (`DESIGN.md` with tokens) and a static HTML prototype from it. |
 | `plan` | Builds a phase plan (goal, progress, plan review; research only with an external dependency). |
-| `phase` | Runs all Parts of a phase in one chat, one Opus subagent per Part, in sequence. Needs Claude Code v2.1.304+ (SendMessage resumes a finished subagent). |
+| `phase` | Runs all Parts of a phase in one chat, one Opus subagent per Part, in sequence; inside Orca, one Orca worker session per Part instead. Needs Claude Code v2.1.304+ (SendMessage resumes a finished subagent). |
 | `part` | Runs ONE Part of a planned phase, reviewed once at the end, with a gate, then stops. |
 | `research` | Research that changes NOTHING; ends in numbered questions. |
 | `investigate` | Investigates a bug or failure: read-only first, cause with proof, smallest fix. |

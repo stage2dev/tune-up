@@ -7,8 +7,12 @@ import sys
 import tempfile
 import time
 import unittest
+from unittest import mock
 
 from base import SCRIPT, Base, fwd
+
+sys.path.insert(0, os.path.dirname(SCRIPT))
+from tuneup.info import tem_orca  # noqa: E402
 
 NAMES = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "templates", "names.json")
 
@@ -45,7 +49,7 @@ class TestInfo(Base):
         self.assertEqual(i["models"]["mapper"], {"model": "haiku", "effort": "medium"})
         with open(NAMES, encoding="utf-8") as f:
             self.assertEqual(i["names"], json.load(f)["en"])
-        self.assertEqual(set(i["tools"]), {"gh", "graphify", "uv", "node"})
+        self.assertEqual(set(i["tools"]), {"gh", "graphify", "uv", "node", "orca"})
         self.assertTrue(all(isinstance(v, bool) for v in i["tools"].values()))
         self.assertIsNone(i["profile_path"])
         self.assertIsNone(i["plugin_source"])
@@ -235,6 +239,27 @@ class TestInfo(Base):
         achadas = self.info()["pitfall_skills"]  # ~30 KB of JSON: more than a Windows pipe holds
         print("\ninfo with 205 skills: %.2f s" % (time.perf_counter() - t0), file=sys.stderr)
         self.assertEqual(len(achadas), 200)
+
+class TestTemOrca(unittest.TestCase):
+    def achar(self, plataforma, no_path, env=None):
+        with mock.patch.object(sys, "platform", plataforma), mock.patch.dict(os.environ, env or {}, clear=True), \
+                mock.patch("shutil.which", lambda n: "/bin/" + n if n in no_path else None):
+            return tem_orca()
+
+    def test_linux_so_orca_ide(self):
+        self.assertFalse(self.achar("linux", {"orca"}))  # the screen reader
+        self.assertTrue(self.achar("linux", {"orca-ide"}))
+
+    def test_fora_do_linux(self):
+        for p in ("darwin", "win32"):
+            self.assertTrue(self.achar(p, {"orca"}))
+            self.assertFalse(self.achar(p, {"orca-ide"}))
+
+    def test_orca_cli_command(self):
+        self.assertTrue(self.achar("linux", set(), {"ORCA_CLI_COMMAND": SCRIPT}))
+        self.assertTrue(self.achar("linux", {"orca-dev"}, {"ORCA_CLI_COMMAND": "orca-dev"}))
+        self.assertFalse(self.achar("linux", set(), {"ORCA_CLI_COMMAND": "/no/such/orca"}))
+
 
 if __name__ == "__main__":
     unittest.main()

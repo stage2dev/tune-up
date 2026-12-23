@@ -1,6 +1,6 @@
 ---
 name: setup
-description: First-run setup of tune-up - language, owner, reply style, kinds of use, user.json, optional tools (gh, claude-mem, fast-jev, Caveman, Ponytail, Graphify, ECC). Use for "setup", "install tune-up", "configurar", "instalar".
+description: First-run setup of tune-up - language, owner, reply style, kinds of use, user.json, optional tools (gh, claude-mem, fast-jev, Caveman, Ponytail, Graphify, ECC, Orca). Use for "setup", "install tune-up", "configurar", "instalar".
 disable-model-invocation: true
 allowed-tools: Bash(sh "${CLAUDE_PLUGIN_ROOT}/scripts/py" scripts/guarda.py info), Bash(sh "${CLAUDE_PLUGIN_ROOT}/scripts/py" scripts/titulo_terminal.py aplicar)
 ---
@@ -82,13 +82,14 @@ Show the exact JSON, ask "Save?" (yes / change something). On yes, create `~/.co
 
 ## (c) Tools
 
-1. Detect in one Bash call (read only): `claude plugin list --json`, `command -v gh graphify node uv`, `gh auth status` (exit code only), `test -f ~/.claude/skills/graphify/SKILL.md`. Read the plugin JSON once and match the ids `claude-mem@thedotmack`, `fast-jev-compaction@fast-jev-compaction`, `caveman@caveman`, `ponytail@ponytail`, `ecc@ecc` (and whether each is enabled).
+1. Detect in one Bash call (read only): `claude plugin list --json`, `command -v gh graphify node uv`, `gh auth status` (exit code only), `test -f ~/.claude/skills/graphify/SKILL.md`. Read the plugin JSON once and match the ids `claude-mem@thedotmack`, `fast-jev-compaction@fast-jev-compaction`, `caveman@caveman`, `ponytail@ponytail`, `ecc@ecc` (and whether each is enabled). Orca: take `tools.orca` from the context JSON; never `command -v orca` or a bare `orca` (on Linux that name is usually the GNOME screen reader).
 2. Show a short table: tool | present | enabled. If the three pinned tools (ECC, Ponytail, Caveman) are missing and `~/.config/tune-up/pronto.json` does not exist, say the background preparation may still be running (`preparo.lock` in that folder) or failed (`preparo.resultado.json`), and that `"auto_prepare": false` in `user.json` turns it off. Never install one of the three while `preparo.lock` exists.
-3. AskUserQuestion ONCE for the missing tools only (multiSelect; split into two questions if more than 4). Each option's description is its privacy line from `reference.md` (what leaves the machine). Nothing marked = nothing installed.
-4. For each marked tool, in the order gh, Graphify, Caveman, Ponytail, claude-mem, fast-jev, ECC, use the install row of `reference.md`:
+3. AskUserQuestion ONCE for the missing tools only (multiSelect; split into two questions if more than 4). Each option's description is its privacy line from `reference.md` (what leaves the machine). Label Orca `Orca (recommended)`: it lets `/tune-up:phase` run each Part in its own session. Nothing marked = nothing installed.
+4. For each marked tool, in the order gh, Graphify, Caveman, Ponytail, claude-mem, fast-jev, ECC, Orca, use the install row of `reference.md`:
    - Bash (auto): `claude plugin marketplace add <source>` then `claude plugin install <id> --scope user` (on Windows, `EPERM ... rename`: see the README section "Windows: `marketplace add` fails with `EPERM ... rename`"); `uv tool install graphifyy` then `graphify install` (its consent line says it also adds a short graphify section to `~/.claude/CLAUDE.md`).
-   - User types it (`!`): installing `gh` or `uv` (the Windows `winget` commands are in `reference.md`), `gh auth login` (also offer it when `gh` exists but is not logged in).
+   - User types it (`!`): installing `gh` or `uv` (the Windows `winget` commands are in `reference.md`), `gh auth login` (also offer it when `gh` exists but is not logged in); installing Orca (all systems).
    - Check right after with the check command and record `tools.<name>` = true/false.
+   - Orca installed: tell the user to open its settings, turn on "Enable orchestration" (under Experimental; its docs say that switch is temporarily unavailable, so if it is not there, go on) and "Keep computer awake", and check the agent permission mode for Claude, which starts as full access.
 5. A failure stops only that tool: report the error line and move on.
 
 ## (d) Settings flags: fast-jev-compaction and claude-mem
