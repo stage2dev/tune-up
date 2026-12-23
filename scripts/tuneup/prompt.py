@@ -36,6 +36,10 @@ NEGACOES = {"nao", "nunca", "sem", "nem", "jamais", "not", "never", "without",
 RE_NEGACAO = re.compile(r"(?<![\w'])(%s)(?![\w'])|\b(no need to|nada de|pare de)\b" % "|".join(sorted(NEGACOES)))
 RE_TN_ABRE = re.compile(r"<task-notification", re.I)
 RE_TASK_NOTIF = re.compile(r"<task-notification\b[^>]*>.*?(</task-notification>|\Z)", re.S | re.I)
+# text delivered by Orca: mail header (`──── From: ...`, even glued to a half-typed draft) or the preamble of a worker spec
+RE_ORCA_CORREIO = re.compile(r"[\u2500-\u257f][^\S\n]*From[^\S\n]*:", re.I)
+RE_ORCA_WORKER = re.compile(r"\byou\s+are\s+a\s+dispatched\s+worker\b", re.I)
+RE_PARTE_WORKER = re.compile(r"^[^\S\n]*tune-up-part-worker:[^\S\n]*\d+[^\S\n]+\w+[^\S\n]*$", re.M | re.I)
 RE_ROTULO = re.compile(r"^\s*[\wÀ-ú]+:\s")
 # linha que cita outra pessoa/sistema: "the customer wrote: ...", "Customer says - ...", "o log diz: ..."
 RE_CITACAO = re.compile(r"^[^\n]{0,80}?\b(wrote|writes|said|says|disse|diz|escreveu|falou|fala)\s*[:\-\u2013\u2014]", re.I)
@@ -67,10 +71,21 @@ def sem_aspas(t):
     return RE_ASPAS.sub(lambda m: " " if m.group(0)[0] != "'" or len(m.group(0).split()) >= 3 else m.group(0), t)
 
 
+def veio_do_orca(prompt):
+    return bool(RE_ORCA_CORREIO.search(prompt) or RE_ORCA_WORKER.search(prompt))
+
+
+def abre_parte_worker(prompt):
+    """Worker spec carrying the tune-up mark. Mail that quotes a spec (header first) does not count."""
+    w = RE_ORCA_WORKER.search(prompt)
+    c = RE_ORCA_CORREIO.search(prompt)
+    return bool(w and not (c and c.start() < w.start()) and RE_PARTE_WORKER.search(prompt, w.end()))
+
+
 def voz_para_auth(prompt):
     """Voz que AFROUXA: sem linhas `Fulano: ...`/`X wrote:` (e o bloco depois de `wrote:`).
-    Com <task-notification> em qualquer ponto, vazia: nada afrouxa (A3)."""
-    if RE_TN_ABRE.search(prompt):
+    Com <task-notification> ou texto do Orca em qualquer ponto, vazia: nada afrouxa (A3)."""
+    if RE_TN_ABRE.search(prompt) or veio_do_orca(prompt):
         return ""
     linhas, pula = [], False
     for l in RE_COLADO_TEXTO.sub(" ", prompt).splitlines():
@@ -87,7 +102,10 @@ def voz_interruptor(prompt):
 
 
 def voz_restricao(prompt):
-    """Voz que só RESTRINGE (liga pesquisa/conversa): fala do dono com rótulo, citação e aspas (M3)."""
+    """Voz que só RESTRINGE (liga pesquisa/conversa): fala do dono com rótulo, citação e aspas (M3).
+    Vazia com texto do Orca."""
+    if veio_do_orca(prompt):
+        return ""
     return RE_CONTRACAO.sub(r"\1nt", fala_do_dono(RE_COLADO_TEXTO.sub(" ", RE_TASK_NOTIF.sub(" ", prompt))))
 
 
@@ -246,7 +264,7 @@ def estado_talk(voz_i, voz_r=None):
 
 
 def aprender(prompt, voz_i):
-    if RE_TN_ABRE.search(prompt):
+    if RE_TN_ABRE.search(prompt) or veio_do_orca(prompt):
         return False
     return bool(RE_APRENDER_CMD.match(prompt)) or casa_frase(APRENDER_FRASES, voz_i, pergunta_cancela=True)
 
@@ -264,7 +282,9 @@ def ev_prompt(d, cfg):
     voz_r = voz_restricao(prompt)
     estado = ler_sessao(sid)
     linhas = []
-    mudou = False
+    if abre_parte_worker(prompt):
+        estado["parte_worker"] = True
+    mudou = bool(estado.get("parte_worker"))  # saved on every prompt: the 3-day cleanup goes by mtime
 
     voz_auth = voz_para_auth(prompt)
     trecho = trecho_auth(voz_auth)
@@ -274,8 +294,8 @@ def ev_prompt(d, cfg):
                 trecho = p
                 break
     auth = trecho is not None
-    liga = casa_algum(PESQ_FORTE, voz_r) or (
-        casa_algum(PESQ_LIGA + frases_cfg(cfg, "research_on_phrases"), voz_r) and not pedido_de_conserto(voz_r))
+    liga = bool(voz_r) and (casa_algum(PESQ_FORTE, voz_r) or (
+        casa_algum(PESQ_LIGA + frases_cfg(cfg, "research_on_phrases"), voz_r) and not pedido_de_conserto(voz_r)))
     desliga = bool(voz_i) and casa_algum(PESQ_DESLIGA + frases_cfg(cfg, "research_off_phrases"), voz_i)
 
     if auth:
@@ -308,7 +328,7 @@ def ev_prompt(d, cfg):
     if aprender(prompt, voz_i):
         estado["aprender_prompt_id"] = pid
         mudou = True
-    if casa_algum(REGRA_NOVA, voz):
+    if casa_algum(REGRA_NOVA, voz) and not veio_do_orca(prompt):
         linhas.append(msg("regra_nova"))
 
     if mudou:

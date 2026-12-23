@@ -4,7 +4,8 @@ import os
 import time
 import unittest
 
-from base import Base, SCRIPT
+from base import Base, PromptBase, SCRIPT
+from textos_orca import ENTREGAS
 
 
 class TestProd(Base):
@@ -238,6 +239,22 @@ class TestH2bSupabaseGuard(Base):
     def test_tipo_errado_nao_desliga(self):
         self.projeto({"supabase_guard": "false"}, confiar=True)
         self.assertEqual(self.mcp(), "perguntar")
+
+
+class TestOrcaNaoAutorizaProd(PromptBase):
+    """Prompt and production write in the same prompt_id: only the owner's own words authorize."""
+    def escrita_depois_de(self, texto):
+        self.sessao()
+        self.prompt(texto)
+        return self.decisao(self.rodar("prod", {"tool_name": "mcp__supabase__execute_sql", "tool_input": {
+            "project_id": "abc", "query": "update profiles set nome = 'x' where id = 1"}}))
+
+    def test_orca_pergunta_dono_autoriza(self):
+        for fala in ["pode aplicar a migration em prod", "apply the migration in prod"]:
+            self.assertIsNone(self.escrita_depois_de(fala))
+            for nome, entrega in ENTREGAS.items():
+                with self.subTest(nome=nome, fala=fala):
+                    self.assertEqual(self.escrita_depois_de(entrega % fala), "perguntar")
 
 
 if __name__ == "__main__":
