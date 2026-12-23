@@ -127,6 +127,8 @@ CATALOG = {
         "user_json_invalido": "tune-up: user.json invalid (%s); using the defaults — fix it or run /tune-up:setup.",
         "talk_codigo": "talk mode on (/tune-up:talk): no code changes (%s). Say \"let's build\" to leave it.",
         "talk_pergunta": "talk mode on (/tune-up:talk): confirm writing %s? Say \"let's build\" to leave it.",
+        "parte_leitura": "the coordinator of a Part does not read code (%s); send the question to tune-up:mapper, all "
+                         "questions in one call. To settle a CRITICAL/HIGH add `# tune-up: tiebreak <reason>` to the command.",
         "linhas_nega": "%s would have %s lines (limit %s); split the file or put `tune-up: allow-long <reason>` in the first 5 lines.",
         "linhas_avisa": "%s already had %s lines and grows to %s (limit %s); consider splitting it.",
     },
@@ -240,6 +242,8 @@ CATALOG = {
         "user_json_invalido": "tune-up: user.json inválido (%s); usando o padrão — corrija ou rode /tune-up:setup.",
         "talk_codigo": "modo conversa ativo (/tune-up:talk): sem mudar código (%s). Diga \"pode construir\" para sair.",
         "talk_pergunta": "modo conversa ativo (/tune-up:talk): confirma gravar %s? Diga \"pode construir\" para sair.",
+        "parte_leitura": "o coordenador da Parte não lê código (%s); mande a pergunta ao tune-up:mapper, todas numa "
+                         "chamada só. Para desempatar um CRITICAL/HIGH ponha `# tune-up: desempate <motivo>` no comando.",
         "linhas_nega": "%s ficaria com %s linhas (limite %s); divida o arquivo ou ponha `tune-up: allow-long <motivo>` nas 5 primeiras linhas.",
         "linhas_avisa": "%s já tinha %s linhas e cresce para %s (limite %s); considere dividir.",
     },

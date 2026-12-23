@@ -250,7 +250,9 @@ class ComandosDaRevisao(PromptBase):
                 c = c.replace(a, b)
             c = re.sub(r"<absolute path of the LOCAL [^>]*>", s + "/my plans/PROGRESS.md", c)
             self.assertNotRegex(c, r"<[a-zA-Z]", c)
-            self.assertIsNone(self.bash(c), c)
+            for marca in (False, True):  # True: the coordinator of a Part worker session runs them too
+                self.sessao(parte_worker=marca)
+                self.assertIsNone(self.bash(c), (marca, c))
 
 
 if __name__ == "__main__":
