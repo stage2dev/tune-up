@@ -33,6 +33,6 @@ In the language of the request:
 |---|---|---|---|---|
 
 - "Base" and "Difference" only when the request gives the base numbers, a base folder or a `BASE FILE`; otherwise "-".
-- Request with a line `BASE FILE: <absolute path>`: if the file exists and names the same main commit and the same commands, use it as Base and do not run the base again. Otherwise run the base once in the base folder of the request and write there (create its folder too) the commit, the commands, the counts and the names of the failing tests; that file is the only write allowed. Never store a base run that did not finish or verified nothing.
+- Request with a line `BASE FILE: <absolute path>`: if the file exists and names the same main commit and the same commands, use it as Base and do not run the base again. Otherwise first check the base folder: `git -C <base folder> rev-parse HEAD` must be the named main commit and `git -C <base folder> status --porcelain` empty; if not, report it and store nothing. Then run the base once in that folder and write to the `BASE FILE` (create its folder too) the commit, the commands, the counts and the names of the failing tests; that file is the only write allowed. Never store a base run that did not finish or verified nothing.
 - After the table: names of failed tests (up to 20) and the first 3 error lines of each; which failures already exist on the base (pre-existing); what did not run and why; which failures passed on rerun.
 - Last line: `GREEN`, `SAME AS BASE` or `WORSE (n new)`.

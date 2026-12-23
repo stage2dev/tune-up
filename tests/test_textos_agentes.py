@@ -174,7 +174,8 @@ class TextosAgentes(unittest.TestCase):
         self.assertNotIn("orca", passo4.lower())
         for k in ("One worker per Part", "Before EVERY worker-start", "never open another", "`finished`: not a stop",
                   "`lost` does not authorize opening another", "A `worker_done` is not enough", "END the turn",
-                  "the owner types the order in this chat", "worker dispatch:<id>"):
+                  "the owner types the order in this chat", "worker dispatch:<id>",
+                  "`Part <X> - worker dispatch:opening`", "waiting for its own agents"):
             self.assertIn(k, orca, k)
 
     def test_worker_mode(self):

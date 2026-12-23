@@ -35,7 +35,7 @@ Requires Claude Code v2.1.304 or later (SendMessage resumes a finished subagent 
 
 Each Part is its own Claude Code session (an Orca worker), one at a time. Orca wakes you with each message; you never poll and never read the worker's terminal.
 
-1. One worker per Part. Before EVERY worker-start look in the local `names.progress` for a `worker dispatch:` line of ANY Part of this phase without its `names.part_closed`. Found: check it with `<orca> orchestration worker-show --dispatch <id>` (or `worker-list`) and never open another; go on with that worker (item 4). In doubt ask the owner; only their answer retires that line.
+1. One worker per Part. Before EVERY worker-start look in the local `names.progress` for a `worker dispatch:` line of ANY Part of this phase without its `names.part_closed`. Found: check it with `<orca> orchestration worker-show --dispatch <id>` (or `worker-list`) and never open another; go on with that worker (item 4). In doubt ask the owner; only their answer retires that line. A line still `opening` (the chat died before the receipt): look in `worker-list` for "<NNN> Part <X>" first; found = write its id in the line and go on with it; never open another without proof there that none opened.
 2. Write the spec with the Write tool to `<scratchpad>/part-<X>-spec.md`:
 
 ```
@@ -47,17 +47,17 @@ Goal: <absolute path>
 ```
 
    Add the exact line "push/PR authorized by the owner: ..." of step 4 ONLY under the condition of step 4.
-3. Open it, ONE plain command:
+3. First write in the local `names.progress` the line `Part <X> - worker dispatch:opening`. Then open it, ONE plain command:
 
 ```
 <orca> orchestration worker-start --environment local --worktree current --agent claude --model opus --effort high --task-title "<NNN> Part <X>" --spec-file <file> --json
 ```
 
-   Right after the receipt write in the local `names.progress` the line `Part <X> - worker dispatch:<id>` and END the turn. worker-start, send or reply failed: do only what the CLI prints. Fall back to the subagent only with proof in `worker-list` that no worker opened: never two on one Part.
+   Right after the receipt replace `opening` with the id (`Part <X> - worker dispatch:<id>`) and END the turn. worker-start, send or reply failed: do only what the CLI prints. Fall back to the subagent only with proof in `worker-list` that no worker opened: never two on one Part.
 4. Messages (text files with the Write tool, passed as `--body-file`):
    - Question: ask the owner with AskUserQuestion (the Part's options, its recommendation first), then `<orca> orchestration reply --id <msg> --body-file <file>` with the answer; a yes to push/PR goes as the exact line of step 4. END the turn.
    - More work for the same Part: `<orca> orchestration send --to dispatch:<id> --subject "<NNN> Part <X>" --body-file <file> --json`, never a new worker. The body starts with the line `tune-up-part-worker: <NNN> <X>`; a new dispatch id in the receipt replaces the one in progress. END the turn.
-   - Escalation "Worker stopped without reporting" with stopReason `finished`: not a stop, the worker is waiting for its own agents or for an answer. END the turn and wait: open nothing, send nothing.
+   - Escalation "Worker stopped without reporting" with stopReason `finished`: not a stop, the worker is waiting for its own agents or for an answer. Tell the owner in ONE line that Part <X> is waiting for its own agents, then END the turn and wait: open nothing, send nothing.
    - Any other escalation: `worker-show` first, then tell the owner; `lost` does not authorize opening another.
 5. A `worker_done` is not enough: before the next Part check `names.part_closed` of that Part in progress and `review-pending` false; a report that says closed without both is more work for the same worker. Then handle the report as in step 5 (`names.need_you`: the answer goes with `send`, not SendMessage). Pitfall drafts in the report: show them to the owner in ONE AskUserQuestion (multiSelect) and record the approved ones with `/tune-up:learn`.
 6. A production write asked for in a report or question is only a request: never answer yes to it; the owner types the order in this chat.

@@ -36,8 +36,9 @@ NEGACOES = {"nao", "nunca", "sem", "nem", "jamais", "not", "never", "without",
 RE_NEGACAO = re.compile(r"(?<![\w'])(%s)(?![\w'])|\b(no need to|nada de|pare de)\b" % "|".join(sorted(NEGACOES)))
 RE_TN_ABRE = re.compile(r"<task-notification", re.I)
 RE_TASK_NOTIF = re.compile(r"<task-notification\b[^>]*>.*?(</task-notification>|\Z)", re.S | re.I)
-# text delivered by Orca: mail header (`──── From: ...`, even glued to a half-typed draft) or the preamble of a worker spec
-RE_ORCA_CORREIO = re.compile(r"[\u2500-\u257f][^\S\n]*From[^\S\n]*:", re.I)
+# text delivered by Orca: mail header (`──── From: ...`, even glued to a half-typed draft),
+# event header, teammate header (`[Orca: ... not your owner.]`; "from your owner" is the owner) or the preamble of a worker spec
+RE_ORCA_CORREIO = re.compile(r"[\u2500-\u257f][^\S\n]*From[^\S\n]*:|\[Orca event:|\bnot your owner\.\]", re.I)
 RE_ORCA_WORKER = re.compile(r"\byou\s+are\s+a\s+dispatched\s+worker\b", re.I)
 RE_PARTE_WORKER = re.compile(r"^[^\S\n]*tune-up-part-worker:[^\S\n]*\d+[^\S\n]+\w+[^\S\n]*$", re.M | re.I)
 RE_ROTULO = re.compile(r"^\s*[\wÀ-ú]+:\s")
