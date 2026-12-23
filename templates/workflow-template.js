@@ -26,9 +26,10 @@ export const meta = {
 // Call 1 args (pending line already in progress, see skills/part/review.md): { base: hash, worktree, models, items: [{ id, order, risky, base: bool, reviewers: ['failures'|'security'|'database'] }] }
 //   `base` true = reviewed right after (from `guarda.py rota`); `reviewers` is used only for base items.
 // Call 2 (after `guarda.py rota --part`): args = { base, worktree, items: [], review: { commit, reviewers, files, chunks: [{ id, paths: [] }],
-//   stat, baseReviewed: [{ id, commit }], orders, risky } }. risky: true when rota answered tune-up:executor-opus for any item of the Part. Empty or missing reviewers = all three lenses. `files` = every `git diff --name-only`
+//   stat, baseReviewed: [{ id, commit }], orders, risky, check } }. risky: true when rota answered tune-up:executor-opus for any item of the Part. Empty or missing reviewers = all three lenses. `files` = every `git diff --name-only`
 //   path; `paths` = files or folders; what no chunk takes goes to a `rest` chunk. fixes > 0 in the answer: run `rota --part` again
 //   on base..commit; a lens it newly asks for = call 2 again with only that lens.
+//   check: the checker's request: commands per side (one side after the other), base folder, `BASE FILE:` line(s). It is the Part's only checker.
 
 // Do not raise this: a third round only repeats noise (measured). Leftovers go to need_you.
 const MAX_FIXES = 2
@@ -241,8 +242,9 @@ if (rv && !stopped) {
     phase('Check')
     const CHECK = { type: 'object', required: ['passed'],
       properties: { passed: { type: 'boolean' }, failed: { type: 'array', items: { type: 'string' } }, summary: { type: 'string' } } }
-    // Coordinator: replace with the project's "Definition of done" commands if they differ.
-    check = await agent(`${where}Commit: ${r.commit}\nRun the project's Definition of done commands once. passed=true only if every command passed; list the failed ones in failed.`,
+    const request = rv.check ? `${rv.check}\npassed=true only if every command ran and there is no failure that the base does not have; list the new failures in failed.`
+      : "Run the project's Definition of done commands once. passed=true only if every command passed; list the failed ones in failed."
+    check = await agent(`${where}Commit: ${r.commit}\n${request}`,
       { label: 'check', phase: 'Check', model: 'haiku', effort: 'medium', agentType: 'tune-up:checker', schema: CHECK })
     if (interrupted(check) || typeof check.passed !== 'boolean') { log('check interrupted'); check = null }
     review.status = check && check.passed ? 'done' : 'unverified'   // done = review approved AND check passed

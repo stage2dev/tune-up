@@ -371,6 +371,19 @@ class WorkflowBehaviour(unittest.TestCase):
         for e in out["result"]["items"]:
             self.assertFalse({"commit", "executor"} & set(e))
 
+    def test_check_request_comes_from_the_review_arg(self):
+        def check(**kw):
+            calls = self.review("clean", self.part(**kw))[2]
+            return [c for c in calls if c["label"] == "check"]
+        request = "back: run A\nthen front: run B\nBase folder: /base\nBASE FILE: /p/review-base/12345678-back.txt"
+        given, = check(check=request)   # one checker, never one more
+        self.assertEqual(given["agentType"], "tune-up:checker")
+        self.assertIn(request, given["prompt"])
+        self.assertIn("no failure that the base does not have", given["prompt"])
+        self.assertNotIn("Definition of done", given["prompt"])
+        default, = check()
+        self.assertIn("Run the project's Definition of done commands once. passed=true only if every command passed", default["prompt"])
+
     def test_order_file_line_reaches_executor_reviewer_and_fix(self):
         line = 'If the order above is an "ORDER FILE: <path>" line, Read that file first'
         item = {"id": "A", "order": "ORDER FILE: /x/o.md", "base": True, "reviewers": ["failures"]}

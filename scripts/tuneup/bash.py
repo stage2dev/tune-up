@@ -8,6 +8,7 @@ from .bash_parse import ESCOPO, TEXTO_PS, analisar_git, comandos, git_config_per
 from .config import SEVERIDADE, TESTE
 from .bash_guarda import chamada_contas, chamada_info, chamada_revisao, chamada_rota, citacoes, grava_algo, ln_da_guarda, nega_em_conversa, nivel_do_texto
 from .escrita import alvos_de_escrita, alvos_que_contem, contem_protegida, protecao_da_guarda
+from .leitura import achados_leitura
 from .mensagens import msg
 from .powershell import no_bash
 from .sessao import decisao_pre, dentro, ler_sessao, log_erro
@@ -145,7 +146,7 @@ def ev_bash(d, cfg):
     if chamada_info(cmd.strip()) or chamada_rota(cmd.strip()) or \
             chamada_revisao(cmd.strip(), d.get("cwd") or os.getcwd()):  # the skills' own guarda.py calls
         return None
-    return decidir(achados_bash(cmd, d, cfg))
+    return decidir(achados_bash(cmd, d, cfg) + achados_leitura(cmd, d, cfg))
 
 
 def decidir(achados):

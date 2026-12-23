@@ -5,6 +5,7 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 
 from .caminhos import NT
 from .config import AQUI, carregar_config, plans_relativo
@@ -17,6 +18,14 @@ FERRAMENTAS = ("gh", "graphify", "uv", "node")
 def _fwd(p):
     """Windows: forward slashes, since skills paste these paths into Bash where `\\` escapes."""
     return p.replace("\\", "/") if NT and isinstance(p, str) else p
+
+
+def tem_orca():
+    """Orca CLI present, without starting it. Linux: `orca-ide`, because `orca` there is the GNOME screen reader."""
+    cli = os.environ.get("ORCA_CLI_COMMAND")  # set inside an Orca session
+    if cli and (os.path.isfile(cli) or shutil.which(cli)):
+        return True
+    return bool(shutil.which("orca-ide" if sys.platform.startswith("linux") else "orca"))
 
 
 def toplevel(cwd):
@@ -188,6 +197,7 @@ def montar_info(cwd=None):
               if not modelo_proibido(m.get("model"), usuario["forbidden_subagent_models"])}
     tools = dict(usuario["tools"])
     tools.update({t: bool(shutil.which(t)) for t in FERRAMENTAS})
+    tools["orca"] = tem_orca()
     pasta = os.path.dirname(caminho_user_json())
     catalogo = os.path.join(pasta, "skills-catalog.md")
     lado, faltam = side_skills(cfg, pasta)

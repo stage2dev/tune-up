@@ -2,6 +2,17 @@
 
 Every new rule goes in through `/tune-up:learn`: memory + a change here + a test/eval + a version.
 
+## 2.33.0
+
+Each Part in its own Orca session, and a leaner coordinator.
+
+- Inside Orca, `/tune-up:phase` opens each Part as its own Orca worker (new `skills/part/worker.md`); otherwise it keeps the subagent path.
+- Orca mail and worker specs never count as the owner's authorization.
+- The coordinator of a worker Part does not read code: the Bash hook refuses it and points to `tune-up:mapper` (`# tune-up: tiebreak <reason>` to settle a CRITICAL/HIGH).
+- The mapper writes the map to the `MAP FILE` named by the request and answers with the path.
+- The full test suite runs once per side at the gate; the base result is stored by commit (`BASE FILE`).
+- Setup offers Orca (optional, recommended); `guarda.py info` reports `tools.orca` (`orca-ide` on Linux, or `ORCA_CLI_COMMAND`), starting no process.
+
 ## 2.32.0
 
 Safer autonomy: the Bash hook guards destructive git and deletes, and setup can write a permissions block.
