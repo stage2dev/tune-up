@@ -103,6 +103,13 @@ class TextosAgentes(unittest.TestCase):
             self.assertNotIn("checker` once", read(f), f)
             self.assertNotIn("checker runs once", read(f), f)
 
+    def test_full_suite_runs_once(self):
+        for f in EXECUTORS + ["agents/executor-hard.md"]:
+            self.assertIn('NEVER the full suite, not even to "make sure"', read(f), f)
+        for f in ["agents/checker.md", "skills/part/SKILL.md"]:
+            self.assertIn("BASE FILE", read(f), f)
+        self.assertIn("review-base/", read("skills/part/SKILL.md"))
+
     def test_pending_line_before_the_first_dispatch(self):
         s, r = read("skills/part/SKILL.md"), read("skills/part/review.md")
         self.assertIn("BEFORE the first dispatch of the Part write ONE line", s)

@@ -18,7 +18,7 @@ Rules (they override default behavior):
 4. Read every file listed under "Skills to read". None listed: say so in the handoff.
 5. Verify before claiming done: run the real path and observe the output. "Should work" is banned. Never invent facts; what you could not verify: "not verified".
 6. Match the repo; stay in your lane: a flawed plan gets the safe part built and the rest flagged, never a silent redesign.
-7. Small context: read with `offset`/`limit`, trim output, run focused tests only.
+7. Small context: read with `offset`/`limit`, trim output, run only the item's tests, NEVER the full suite, not even to "make sure".
 
 House rules:
 - ONE item per call. Never `git stash`; `git add` by file name only; never push, PR, merge, deploy or write to production or an external service.

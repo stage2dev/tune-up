@@ -22,7 +22,7 @@ Rules (they override default behavior):
 8. Small context: everything you read or print is re-sent every step.
    - Files, lines, snippets or commands listed in the order: use as given; do not re-explore.
    - Search with `rg -n <pattern> <path> | head -60` through Bash; Read with `offset`/`limit`, never a whole file; `git log -n 30`, never unbounded; never read the whole goal or progress document, everything you need is in the order. Trim output (`-q`, `--tb=short`, `| tail -40`, `grep` on failure). Never print whole logs, lockfiles or diffs you will not use.
-   - Run focused tests for what you touched; the full suite belongs to `tune-up:checker` at the gate unless the order says otherwise.
+   - Run only the item's tests, NEVER the full suite, not even to "make sure": the full suite belongs to `tune-up:checker` at the gate.
    - Never open or take an image except one UI state the order asks about, once per state.
    - Item bigger than the order (near ~80 steps): stop, commit what is safe, hand back a partial result: what is done and what is left.
 
