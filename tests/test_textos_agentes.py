@@ -232,6 +232,13 @@ class TextosAgentes(unittest.TestCase):
         r = read("agents/reviewer-failures.md")
         self.assertIn("11. Business logic copied from something that already exists: HIGH when the copies already diverge or must change together; any other duplication is MEDIUM.", r)
 
+    def test_map_file(self):
+        m = read("agents/mapper.md")
+        self.assertIn("\ntools: Read, Grep, Glob, Bash, Write\n", m)
+        self.assertIn("`Write` is ONLY for the path on a `MAP FILE: <absolute path>` line", m)
+        for f in ("templates/work-order.md", "skills/part/review.md", "skills/part/SKILL.md"):
+            self.assertIn("MAP FILE", read(f), f)
+
 
 class ComandosDaRevisao(PromptBase):
     """Each command of the texts, filled in, passes the plugin's own Bash guard."""

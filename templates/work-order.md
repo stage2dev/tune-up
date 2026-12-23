@@ -13,17 +13,18 @@ Worktree: <absolute path>. Branch: <name>. Hash of origin/<main>: <hash>.
 
 ROUTE: <per-item `guarda.py rota` output: executor, why>. Review: <"end of Part" or "BASE ITEM: reviewed right after">. Diverged: <reason, or "no">
 
-FILES OWNED (current snippets, checked today; total <= 200 lines)
+MAP FILE: <absolute path of the mapper's map; read it before coding: snippets and REUSE; omit the line when there is none>
+
+FILES OWNED (checked today)
 - <path:first-last line>
-  <pasted snippet>
 - <path:first-last line>
-  <pasted snippet>
+  <snippets are in the MAP FILE; paste only a short one the item hinges on. No MAP FILE: paste the current snippet under each path, total <= 200 lines>
 Edit only these paths (and new files the item needs).
 
 WHAT TO DO
 <action with concrete names: table, column, function, route>. Mirror: <file:line of an existing pattern>.
 
-REUSE (from the mapper; file:line of what to call or extend, or "none: searched <where>"). Never empty.
+REUSE (from the mapper; file:line of what to call or extend, or "none: searched <where>"; with a MAP FILE, "see MAP FILE" is enough). Never empty.
 
 REAL DATA (optional; "none" when not applicable)
 <aggregates and shapes from read-only production queries: counts, NULLs, lengths, min/max dates; never raw personal values>
@@ -59,5 +60,5 @@ Telegraphic (no preamble, do not repeat the order, fragments are fine), at most 
 ```
 
 Coordinator notes:
-- The `tune-up:mapper` map is pasted in; the executor does not re-explore what the order already located.
+- The `tune-up:mapper` map travels as the `MAP FILE:` path (without one, it is pasted in); the executor does not re-explore what the order or the map already located.
 - Review runs once per Part (a BASE ITEM is reviewed right after it). Fix round: a NEW order (sonnet executor; opus for a CRITICAL, a database or security finding, a Part with a risky item or a second fix) for each group of files, up to ~5 CRITICAL/HIGH findings each, in sequence: the ORIGINAL order (its file path, or goal, files owned, skills) + the path of the review json to read (the executor reads the findings there) + the cumulative diff of those files. After a CRITICAL/HIGH fix, ALWAYS recheck: only the fix diff + the previous findings. Max 2 fixes, then need_you. MEDIUM/LOW never block: they go to the later document.
