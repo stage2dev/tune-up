@@ -32,7 +32,9 @@ For each item: number, size S/M/L, Files (owned paths, existing and new), execut
 
 ## 7. Parts
 
-| Part | Waves | Prerequisite | Side by side | Gate | Command |
+| Part | Round | Waves | Prerequisite (what it uses) | Gate | Command |
+
+Rounds: A | B, C | D (<N> Parts, <N> rounds). Files owned by each Part of a round, to prove none is shared: <list>.
 
 ## 8. Open questions (with recommendation) and decisions already made
 

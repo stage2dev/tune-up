@@ -319,13 +319,20 @@ class ComandosDaRevisao(PromptBase):
         passos, orca = read("skills/phase/SKILL.md").split("\n## Orca path\n")
         self.assertIn('One Part at a time, except on the Orca path ("Side by side")', passos)
         regra = orca.split("\n### Side by side\n")[1]
-        for k in ("Up to 2 workers at once", "1 = in sequence", "merged in `origin/<main>`, not just closed", "whose PR is still open",
-                  "At most one of the two has a migration", "In doubt, in sequence", "`Running beside: <NNN> <Y>"):
+        for k in ("up to 3 workers", "one at a time", "an older plan has no Round", "merged in `origin/<main>`, not just closed", "not yet merged in `origin/<main>`", "does not stop the queue",
+                  "At most one of all the running Parts, this one included, has a migration", "In doubt, in sequence", "`Running beside: <NNN> <Y>"):
             self.assertIn(k, regra, k)
+        self.assertIn("`review-pending` of THAT Part (`--part <X>`", orca)
+        self.assertIn("part-<NNN>-<X>-spec.md", orca)
         self.assertIn("match the dispatch id of the message", orca)
-        for k in ("`Running beside:`", "never Write over the file", "merge it into the Part branch (never rebase)"):
+        for k in ("`Running beside:`", "never Write over the file", "BEFORE the END review", "no open PR of the phase already has them"):
             self.assertIn(k, read("skills/part/worker.md"), k)
-        self.assertIn("| Side by side |", read("templates/phase/goal.md"))
+        for f in ("templates/phase/goal.md", "templates/phase/brief.md"):
+            self.assertIn("| Part | Round |", read(f), f)
+        plano = read("skills/plan/SKILL.md")
+        for k in ("### Cut the Parts to run side by side", "One file belongs to one Part per round", "never a prerequisite", "fewest rounds"):
+            self.assertIn(k, plano, k)
+        self.assertIn("Rounds", read("agents/plan-reviewer.md"))
 
     def test_worker_spec_opens_the_part_session(self):
         orca = read("skills/phase/SKILL.md").split("\n## Orca path\n")[1]

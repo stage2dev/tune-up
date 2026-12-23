@@ -57,7 +57,19 @@ Template and review-loop rules: see "Workflow scripts" in the `part` skill.
 
 ## Step 3 - Coordinator brief
 
-Write `<scratchpad>/<phase>/` brief (name `names.brief`) from `${CLAUDE_PLUGIN_ROOT}/templates/phase/brief.md`. This is where you think: what research overturned, the design, items with size (S/M/L), files and executor (the `executor` that `sh "${CLAUDE_PLUGIN_ROOT}/scripts/py" scripts/guarda.py rota --files <the item's files>` answers, all items in ONE message; with no diff it also lists the security reviewer, which is expected: read only `executor` and `why`), criteria C as query/command, Parts, open questions with a recommendation. Be specific (file:line, column names): the writer decides nothing.
+Write `<scratchpad>/<phase>/` brief (name `names.brief`) from `${CLAUDE_PLUGIN_ROOT}/templates/phase/brief.md`. This is where you think: what research overturned, the design, items with size (S/M/L), files and executor (the `executor` that `sh "${CLAUDE_PLUGIN_ROOT}/scripts/py" scripts/guarda.py rota --files <the item's files>` answers, all items in ONE message; with no diff it also lists the security reviewer, which is expected: read only `executor` and `why`), criteria C as query/command, Parts and rounds (below), open questions with a recommendation. Be specific (file:line, column names): the writer decides nothing.
+
+### Cut the Parts to run side by side
+
+`/tune-up:phase` opens every Part of a round at the same time inside Orca, so the cut decides how long the phase takes. Aim for the fewest rounds, not the fewest Parts:
+
+1. For each item write what it needs from another item (a column, a function, a type, a route: name it) and the files it owns. No name = no dependency; "comes first by order" is a preference and never a prerequisite.
+2. One file belongs to one Part per round. A file several groups must touch (route list, registry, shared types, texts) gets its change in the base Part, or all its items go to the same Part.
+3. Round 1 = the base Part, small: the migrations, contracts and shared files the others need. Nothing shared: no base Part, start with the independent ones.
+4. Middle round(s) = one Part per independent group, each with its own files, tests and criteria C, mergeable in any order. A Part has a fixed cost (coordinator, review, checker, PR): a group with a single S item joins the closest Part.
+5. Last round = only what needs several of them (simulation, flag, final test). Nothing like that: none.
+
+Each round after the first waits for the owner to merge the one before: if two cuts are equal, take the one with fewer rounds. Write the rounds in the Parts table and, below it, `Rounds: A | B, C, D | E (5 Parts, 3 rounds)`, with the reason when a round has a single Part.
 
 ## Step 4 - Skills per item
 

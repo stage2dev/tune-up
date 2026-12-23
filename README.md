@@ -131,8 +131,8 @@ All commands are `/tune-up:<name>`.
 | `talk` | Talk mode: interview, brainstorm and persona debate that turn an idea into documents; no code. |
 | `new-project` | Creates a project folder with git, docs, plans, tests, CI and agent rules from the vision. You choose the stack. |
 | `design` | Builds the design system (`DESIGN.md` with tokens) and a static HTML prototype from it. |
-| `plan` | Builds a phase plan (goal, progress, plan review; research only with an external dependency). |
-| `phase` | Runs all Parts of a phase in one chat, one Opus subagent per Part, in sequence; inside Orca, one Orca worker session per Part instead, up to 2 side by side when they share no file, and several phases in one queue (`/tune-up:phase 201 203`). Needs Claude Code v2.1.304+ (SendMessage resumes a finished subagent). |
+| `plan` | Builds a phase plan (goal, progress, plan review; research only with an external dependency), with the Parts cut in rounds that can run side by side. |
+| `phase` | Runs all Parts of a phase in one chat, one Opus subagent per Part, in sequence; inside Orca, one Orca worker session per Part instead, up to 3 side by side when they share no file, and several phases in one queue (`/tune-up:phase 201 203`). Needs Claude Code v2.1.304+ (SendMessage resumes a finished subagent). |
 | `part` | Runs ONE Part of a planned phase, reviewed once at the end, with a gate, then stops. |
 | `research` | Research that changes NOTHING; ends in numbered questions. |
 | `investigate` | Investigates a bug or failure: read-only first, cause with proof, smallest fix. |
