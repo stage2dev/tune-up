@@ -61,12 +61,12 @@ Write `<scratchpad>/<phase>/` brief (name `names.brief`) from `${CLAUDE_PLUGIN_R
 
 ### Cut the Parts to run side by side
 
-`/tune-up:phase` opens every Part of a round at the same time inside Orca, so the cut decides how long the phase takes. Aim for the fewest rounds, not the fewest Parts:
+Small idea (Step 1.7): one Part, skip this. Otherwise: inside Orca `/tune-up:phase` runs the Parts of a round at the same time, as many as the free memory of the machine allows on that day, so the cut decides how long the phase takes. Aim for the fewest rounds, not the fewest Parts, and never cut for the memory of today:
 
-1. For each item write what it needs from another item (a column, a function, a type, a route: name it) and the files it owns. No name = no dependency; "comes first by order" is a preference and never a prerequisite.
-2. One file belongs to one Part per round. A file several groups must touch (route list, registry, shared types, texts) gets its change in the base Part, or all its items go to the same Part.
-3. Round 1 = the base Part, small: the migrations, contracts and shared files the others need. Nothing shared: no base Part, start with the independent ones.
-4. Middle round(s) = one Part per independent group, each with its own files, tests and criteria C, mergeable in any order. A Part has a fixed cost (coordinator, review, checker, PR): a group with a single S item joins the closest Part.
+1. For each item write what it needs from another item (a column, a function, a type, a route, data, a deploy or a flag already on: name it) and the files it owns. No name = no dependency; "comes first by order" is a preference and never a prerequisite.
+2. One file belongs to one Part per round, and at most one Part per round has a migration. Changelog, version, lockfile, generated types and project docs are files too: one Part, or the last round. A file several groups must touch (route list, registry, shared types, texts) gets its change in the base Part, or all its items go to the same Part.
+3. Round 1 = the base Part, small: the migrations, contracts and shared files the others need. It only adds, and main works with it alone (compiles, nothing half made on screen); wiring that needs a later Part goes in that Part or in the last round, and a DROP or rename goes after the deploy that stops using it. Nothing shared: no base Part, start with the independent ones.
+4. Middle round(s) = one Part per independent group, each with its own files, tests and criteria C, mergeable in any order. A Part has a fixed cost (coordinator, review, checker, PR): a group with a single S item joins the closest Part, up to ~8 items or 2 L items per Part; a step of the owner is still its own Part.
 5. Last round = only what needs several of them (simulation, flag, final test). Nothing like that: none.
 
 Each round after the first waits for the owner to merge the one before: if two cuts are equal, take the one with fewer rounds. Write the rounds in the Parts table and, below it, `Rounds: A | B, C, D | E (5 Parts, 3 rounds)`, with the reason when a round has a single Part.

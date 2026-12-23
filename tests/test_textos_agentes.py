@@ -319,7 +319,7 @@ class ComandosDaRevisao(PromptBase):
         passos, orca = read("skills/phase/SKILL.md").split("\n## Orca path\n")
         self.assertIn('One Part at a time, except on the Orca path ("Side by side")', passos)
         regra = orca.split("\n### Side by side\n")[1]
-        for k in ("up to 3 workers", "one at a time", "an older plan has no Round", "merged in `origin/<main>`, not just closed", "not yet merged in `origin/<main>`", "does not stop the queue",
+        for k in ("scripts/guarda.py room --running <N>", "is a ceiling", "one at a time", "an older plan has no Round", "merged in `origin/<main>`, not just closed", "not yet merged in `origin/<main>`", "does not stop the queue",
                   "At most one of all the running Parts, this one included, has a migration", "In doubt, in sequence", "`Running beside: <NNN> <Y>"):
             self.assertIn(k, regra, k)
         self.assertIn("`review-pending` of THAT Part (`--part <X>`", orca)
@@ -330,7 +330,7 @@ class ComandosDaRevisao(PromptBase):
         for f in ("templates/phase/goal.md", "templates/phase/brief.md"):
             self.assertIn("| Part | Round |", read(f), f)
         plano = read("skills/plan/SKILL.md")
-        for k in ("### Cut the Parts to run side by side", "One file belongs to one Part per round", "never a prerequisite", "fewest rounds"):
+        for k in ("### Cut the Parts to run side by side", "One file belongs to one Part per round", "never a prerequisite", "fewest rounds", "It only adds", "at most one Part per round has a migration"):
             self.assertIn(k, plano, k)
         self.assertIn("Rounds", read("agents/plan-reviewer.md"))
 

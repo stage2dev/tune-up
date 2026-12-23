@@ -29,6 +29,7 @@ from .pos_bash import ev_pos_bash
 from .prompt import ev_prompt
 from .sessao import emitir, ev_inicio, log_erro
 from .sql_prod import ev_prod
+from .vagas import roda_vagas
 
 # ---------------------------------------------------------------- main
 
@@ -50,6 +51,9 @@ def main():
             roda_info()
         except Exception as e:
             log_erro(evento, "%s: %s" % (type(e).__name__, e))
+        return
+    if evento == "room":  # never reads stdin; any error prints "one at a time"
+        roda_vagas(sys.argv[2:])
         return
     if evento == "rota":  # never reads stdin; any error still prints JSON that routes up
         try:
