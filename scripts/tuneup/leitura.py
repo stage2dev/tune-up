@@ -5,8 +5,8 @@ import os
 import re
 import shlex
 from .bash_apagar import PastaDoApagar
-from .bash_parse import (ESCOPO, PONTUACAO, RE_ATRIB, RE_FIM_GRUDADO, SEP_CHARS, SEPARADORES, analisar_git,
-                         comandos, junta_dir, sem_heredoc, tokens_de)
+from .bash_parse import (ESCOPO, PONTUACAO, RE_ATRIB, RE_FIM_GRUDADO, PALAVRAS_SHELL, SEP_CHARS, SEPARADORES,
+                         analisar_git, comandos, junta_dir, sem_heredoc, tokens_de)
 from .caminhos import dentro, temporarios
 from .conversa import topo_do_arquivo
 from .escrita import RAIZ_PLUGIN
@@ -28,12 +28,16 @@ LEITORES = {
         "--max-depth", "--max-columns", "--max-filesize", "--context", "--after-context", "--before-context",
         "--context-separator", "--field-context-separator", "--field-match-separator", "--color", "--colors",
         "--encoding", "--engine", "--sort", "--sortr", "--threads", "--replace", "--ignore-file", "--pre",
-        "--pre-glob", "--path-separator"))}
+        "--pre-glob", "--path-separator")),
+    "git grep": ("ABCefm", ("--max-count", "--max-depth", "--threads", "--context", "--after-context",
+                            "--before-context"))}
 SCRIPT = {"-e", "-f", "--expression", "--regexp", "--file"}  # with one of these every operand is a file
 SEM_LINHAS = {"-l", "-c", "-q", "--files-with-matches", "--files-without-match", "--count", "--count-matches",
-              "--quiet", "--silent", "--files"}
+              "--quiet", "--silent", "--files", "--name-only"}
 RESUMO = {"--stat", "--name-only", "--name-status", "--numstat", "--shortstat", "--quiet", "-s", "--no-patch"}
 PATCH = {"-p", "-u", "-U", "--patch", "--unified"}  # `--stat -p` prints the code too
+EXCLUI = (":!", ":^", ":(exclude")  # pathspecs that only take files away
+FECHA = {"{": "}", "if": "fi", "case": "esac", "for": "done", "while": "done", "until": "done", "select": "done"}
 NAO_ARQUIVO = ("-", "/dev/stdout", "/dev/stderr", "/dev/tty")
 
 
@@ -53,10 +57,10 @@ def _le_codigo(cmd, d, cfg):
     cwd = d.get("cwd") or os.getcwd()
     limpo = sem_heredoc(cmd).split("\n%s -\n" % ESCOPO)[0]  # the first reading: the others are guesses
     pasta, diretorio, out = PastaDoApagar(limpo, cwd), cwd, []
-    for grupo, gravado in _segmentos(limpo):
+    for grupo, gravado, alimentado in _segmentos(limpo):
         simples = comandos(shlex.join(grupo))
         antes = diretorio
-        for seg, toks in simples:
+        for k, (seg, toks) in enumerate(simples):
             if not toks:
                 continue
             exe = os.path.basename(toks[0])
@@ -65,9 +69,10 @@ def _le_codigo(cmd, d, cfg):
                 continue
             if exe == "git":
                 gdir, sub, args = analisar_git(toks, diretorio)
-                if sub in ("diff", "show") and _git_imprime(args, gdir, d, cfg):
+                if (_imprime("git grep", seg, args, gdir, d, cfg) if sub == "grep" else
+                        sub in ("diff", "show", "log") and _git_imprime(sub, args, gdir, d, cfg)):
                     out.append("git " + sub)
-            elif exe in LEITORES and _imprime(exe, seg, toks[1:], diretorio, d, cfg):
+            elif exe in LEITORES and _imprime(exe, seg, toks[1:], diretorio, d, cfg, alimentado or k > 0):
                 out.append(exe)
         if [s for s, _ in simples] != [grupo]:  # `bash -c "cd x; ..."`: its `cd` stays inside it
             diretorio = antes
@@ -75,19 +80,37 @@ def _le_codigo(cmd, d, cfg):
 
 
 def _segmentos(limpo):
-    """[(tokens, its output ends in a file)] per simple command: `cat x | grep y > f` prints nothing."""
+    """[[tokens, its output ends in a file, a pipe may feed it]] per simple command: `cat x | grep y > f`
+    prints nothing, and `( ... ) > f` or `done > f` frees only the commands of that group."""
     toks = [p for t in tokens_de(limpo) for p in (RE_FIM_GRUDADO.findall(t) if t and not set(t) - PONTUACAO else [t])]
     out, tubo = [], [[]]
+    abertos, apos = [], None  # open groups (closing word, start in `out`, fed); start of the `( )` just closed
     for t in toks + [";"]:
         if t in ("|", "|&"):
             tubo.append([])
         elif t in SEPARADORES or (t and not set(t) - SEP_CHARS):
-            if t == "\n" and not tubo[-1]:
+            if t == "\n" and len(tubo) > 1 and not tubo[-1]:
                 continue  # `cat x |<newline>grep y`
             gravados = [_para_arquivo(s) for s in tubo]
-            if gravados[-1] and (tubo[-1][0] in ("}", "done", "fi") or tubo[-1][0][:1] in "&>"):
-                return []  # `{ ...; } > f`, `( ... ) > f`: which commands it covers is not read
-            out += [(s, any(gravados[i:])) for i, s in enumerate(tubo) if s]
+            ini, fim = len(out) if apos is None else apos, len(out)
+            dentro_de = any(a[2] for a in abertos)
+            livres = [ini] if any(gravados) else []
+            for i, s in enumerate(tubo):
+                if s and abertos and s[0] == abertos[-1][0]:
+                    de = abertos.pop()[1]
+                    livres += [de] if any(gravados[i:]) else []
+                for w in s:
+                    if w in FECHA:
+                        abertos.append((FECHA[w], ini, dentro_de or i > 0))
+                    elif w not in PALAVRAS_SHELL:
+                        break
+            for x in out[min(livres + [fim]):]:
+                x[1] = True
+            out += [[s, any(gravados[i:]), dentro_de or i > 0] for i, s in enumerate(tubo) if s]
+            for c in t:
+                if c == "(":
+                    abertos.append((")", ini, dentro_de or len(tubo) > 1))
+                apos = abertos.pop()[1] if c == ")" and abertos and abertos[-1][0] == ")" else None
             tubo = [[]]
         else:
             tubo[-1].append(t)
@@ -123,35 +146,42 @@ def _opcoes(args, curtas, longas):
     return flags, pos, None
 
 
-def _imprime(exe, seg, args, diretorio, d, cfg):
+def _imprime(exe, seg, args, diretorio, d, cfg, alimentado=False):
     flags, pos, resto = _opcoes(args, *LEITORES[exe])
     nomes = {f for f, _ in flags}
     pos += resto or []
     if exe == "sed" and nomes & {"-i", "--in-place"}:
         return False  # writes, prints nothing
-    if exe in ("grep", "rg"):
-        if nomes & SEM_LINHAS or (exe == "grep" and "-L" in nomes):
+    if exe in ("grep", "rg", "git grep"):
+        if nomes & SEM_LINHAS or (exe != "rg" and "-L" in nomes):
             return False
         so = [v for f, v in flags if f in ("-g", "--glob", "--include") and not v.startswith("!")]
         if so and all(v.endswith(".md") for v in so) and not nomes & {"-t", "--type"}:
             return False
-    if exe in ("sed", "awk", "grep", "rg") and not nomes & SCRIPT:
+    if exe not in ("cat", "head", "tail") and not nomes & SCRIPT:
+        if not pos:
+            return False  # `rg --version`
         pos = pos[1:]  # the script or the pattern
+    if exe == "git grep" and resto is not None:  # before `--` are revisions
+        pos = [p for p in resto if not p.startswith(EXCLUI)]
+    if not pos and (exe == "git grep" or not alimentado and not any(t[:1] == "<" for t in seg) and
+                    (exe == "rg" or exe == "grep" and nomes & {"-r", "-R", "--recursive", "--dereference-recursive"})):
+        pos = ["."]  # no path: it searches the current folder
     if exe == "awk":
         pos = [p for p in pos if not RE_ATRIB.match(p)]
     pos += [seg[j + 1] for j, t in enumerate(seg[:-1]) if t == "<"]
     return any(_codigo(p, diretorio, d, cfg) for p in pos if p != "-" and not (exe == "tail" and p[:1] == "+"))
 
 
-def _git_imprime(args, gdir, d, cfg):
+def _git_imprime(sub, args, gdir, d, cfg):
     flags, revs, caminhos = _opcoes(args, "SGOln", ("--output",))
     nomes = {f for f, _ in flags}
-    if "--output" in nomes or (nomes & RESUMO and not nomes & PATCH):
+    if "--output" in nomes or ((sub == "log" or nomes & RESUMO) and not nomes & PATCH):
         return False
     if caminhos is None:  # no `--`: as git does, a word that exists on disk is a path
         caminhos = [p for p in revs if ":" not in p and (p.endswith(".md") or os.path.lexists(junta_dir(gdir, p)))]
         revs = [p for p in revs if p not in caminhos]
-    caminhos = [p for p in caminhos if not p.startswith((":!", ":^", ":(exclude"))]
+    caminhos = [p for p in caminhos if not p.startswith(EXCLUI)]
     blobs = [p.rsplit(":", 1)[1] for p in revs if ":" in p]  # `<rev>:path`
     if not caminhos and len(blobs) == len(revs) and blobs:
         caminhos = blobs

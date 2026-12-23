@@ -1,6 +1,7 @@
 """Pins the lean texts of agents, work order and part skill (item E)."""
 import pathlib
 import re
+import subprocess
 import unittest
 
 from base import SCRIPT, PromptBase, sh_path
@@ -282,7 +283,7 @@ class TextosAgentes(unittest.TestCase):
 class ComandosDaRevisao(PromptBase):
     """Each command of the texts, filled in, passes the plugin's own Bash guard."""
     def test_guard_lets_the_exact_lines_pass(self):
-        raiz, s = sh_path(str(pathlib.Path(SCRIPT).parent.parent)), sh_path(self.tmp)
+        raiz = sh_path(str(pathlib.Path(SCRIPT).parent.parent))
         t = read("skills/part/review.md")
         cmds = re.findall(r'^(?:sh|git) .*$', t, re.M)
         self.assertEqual([re.search(r"rota --part|review-\w+|diff", c).group(0) for c in cmds],
@@ -290,6 +291,12 @@ class ComandosDaRevisao(PromptBase):
         cmds += re.findall(r'`(sh "\$\{CLAUDE_PLUGIN_ROOT\}[^`]*review-pending[^`]*)`', read("skills/part/SKILL.md"))
         cmds += re.findall(r'`(sh "\$\{CLAUDE_PLUGIN_ROOT\}[^`]*review-pending[^`]*)`', read("skills/ship/SKILL.md"))
         self.assertEqual(len(cmds), 6)
+        for p in ("src/A.tsx", "src/b c.tsx", "my plans/PROGRESS.md"):  # a real repo: the reading lock applies here
+            p = pathlib.Path(self.cwd, p)
+            p.parent.mkdir(exist_ok=True)
+            p.write_text("x\n", encoding="utf-8")
+        subprocess.run(["git", "init", "-q", self.cwd], check=True)
+        s = sh_path(self.cwd)
         for c in cmds:
             for a, b in (("${CLAUDE_PLUGIN_ROOT}", raiz), ("<plugin>", raiz), ("<S>", s), ("<R>", s + "/my plans/review-B"),
                          ("<names>", "src/A.tsx 'src/b c.tsx'"), ("<X>", "B"), ("<base>", "b" * 7)):
@@ -299,6 +306,8 @@ class ComandosDaRevisao(PromptBase):
             for marca in (False, True):  # True: the coordinator of a Part worker session runs them too
                 self.sessao(parte_worker=marca)
                 self.assertIsNone(self.bash(c), (marca, c))
+        for c in ("cat src/A.tsx", "git diff HEAD"):  # the lock is alive in this very repo
+            self.assertEqual(self.bash(c), "bloquear", c)
 
     def test_worker_spec_opens_the_part_session(self):
         orca = read("skills/phase/SKILL.md").split("\n## Orca path\n")[1]

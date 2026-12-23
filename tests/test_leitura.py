@@ -70,6 +70,46 @@ class Leitura(Base):
                    "{ git diff; cat app/x.py; } > .planning/o", "(git diff; git show) >> .planning/o",
                    "cat > .planning/o <<E\ncat app/x.py\nE", "cat > .planning/o <<'E'\n$(cat app/x.py)\nE")
 
+    def test_grupo_gravado_so_livra_o_grupo(self):
+        self.nega("cat app/x.py; (echo a) > o", "(echo a) > o; cat app/x.py", "cat app/x.py; { echo a; } > o",
+                  "for f in a; do echo $f; done > o; cat app/x.py", "{ cat app/x.py; (echo a) > o; }",
+                  "git diff && if true; then echo; fi > o", "{ echo a; } > o | cat app/x.py",
+                  "(cat app/x.py) 2> o", "(cat app/x.py)\n> o", "{ cat app/x.py; case a in a) echo b;; esac > o; }",
+                  "(cat app/x.py; case a in a) echo b > o;; esac)")
+        self.passa("(cat app/x.py; git diff) > o; echo a", "(cat app/x.py) 2>&1 > o", "( (cat app/x.py); echo a) > o",
+                   "for f in a b; do cat app/x.py; done > o", "if cat app/x.py; then { git show; }; fi > o",
+                   "while true; do for f in a; do cat app/x.py; done; done > o", "f() { cat app/x.py; } > o",
+                   "(cat app/x.py; git diff) | grep y > o", "{ cat app/x.py; } | grep y > o",
+                   "cat app/x.py | while read l; do echo $l; done > o",
+                   "diff <(git show HEAD:app/x.py) <(cat app/x.py) > o", "case a in a) cat app/x.py;; esac > o")
+
+    def test_busca_sem_caminho(self):
+        self.nega("rg foo", "rg -n -e foo", "rg foo | head -5", "grep -rn foo", "grep -R foo", "grep --recursive -e foo",
+                  "cd app && rg foo", "bash -c 'rg foo'", "cat a.md; rg foo", "rg foo 2>/dev/null")
+        self.passa("git log --oneline | rg foo", "git log --oneline |\nrg foo", "git status | { rg foo; }",
+                   "git log --oneline | while read l; do rg foo; done", "bash -c 'git status | rg foo'",
+                   "rg foo < a.md", "rg foo <<< 'a foo'", "rg foo <<E\nfoo\nE", "git ls-files | xargs rg foo",
+                   "git status | grep -r foo", "grep foo", "rg -l foo", "rg -c foo", "rg -q foo", "rg --files",
+                   "rg --version", "rg -g '*.md' foo", "rg foo > o", "cd .planning && rg foo",
+                   "rg foo # tune-up: tiebreak HIGH 1")
+
+    def test_git_log_e_grep(self):
+        self.nega("git log -p", "git log --patch -3", "git log -u -n 2 -- app/x.py", "git log -p --stat", "git grep foo",
+                  "git grep -n foo HEAD", "git grep foo -- app", "git grep -e foo app/x.py", "git -C app grep foo",
+                  "git grep foo -- ':!a.md'", "git status | git grep foo")
+        self.passa("git log", "git log --stat", "git log -3 -- app/x.py", "git log -p -- a.md", "git log -p > o",
+                   "git grep -l foo", "git grep -c foo", "git grep -q foo", "git grep -L foo", "git grep --name-only foo",
+                   "git grep foo -- a.md '*.md'", "git grep foo HEAD -- a.md", "git grep foo > o",
+                   "git -C .planning grep foo", "git grep foo # tune-up: desempate achado 1")
+
+    def test_phase_defines_orca_as_the_plain_command(self):
+        raiz = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        with open(os.path.join(raiz, "skills", "phase", "SKILL.md"), encoding="utf-8") as f:
+            t = f.read()
+        self.assertIn("`<orca>` = plain `orca` when `command -v orca` prints", t)
+        self.assertIn("Bash(command -v orca)", t.splitlines()[4])
+        self.passa("command -v orca")
+
     def test_git(self):
         self.nega("git diff", "git diff a..b", "git show HEAD", "git diff HEAD -- app/x.py", "git diff -- a.md app/x.py",
                   "git diff app/x.py", "git show HEAD:app/x.py", "git show HEAD:a.md HEAD", "git diff --stat -p",
