@@ -14,7 +14,7 @@ Request: $ARGUMENTS
 The JSON above is the context. Write to the user in its `language`, honoring `reply_style`; final answer short. Use document names from `names` (`goal`, `progress`, `research`, `later`, `backlog`, `need_you`, `part_closed`), never literal. Models/effort per role from `models`; if missing, use the table defaults.
 
 You (main session, Opus, high effort, by default; Fable only when the owner opened the session in Fable; never switch to it yourself) coordinate and judge; you do not write the items' code, map the code or read the diffs. One Part per fresh context (a /tune-up:phase subagent or a new conversation): at the end, STOP. If this session runs on a model listed in `forbidden_subagent_models` and the owner did not ask for it in this conversation: say so in ONE line at the start (a Part costs about twice there; `/model opus` switches) and go on.
-Running as a subagent of `/tune-up:phase` (its prompt says so): read `${CLAUDE_PLUGIN_ROOT}/skills/part/subagent.md` first; it overrides this file where they differ.
+Opened by `/tune-up:phase`: as a subagent (its prompt says so) read `${CLAUDE_PLUGIN_ROOT}/skills/part/subagent.md` first; as an Orca worker (line `tune-up-part-worker:` in the prompt) read `${CLAUDE_PLUGIN_ROOT}/skills/part/worker.md` first. That file overrides this one where they differ.
 
 ## Roles
 

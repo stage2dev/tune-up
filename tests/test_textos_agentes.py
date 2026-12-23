@@ -4,6 +4,7 @@ import re
 import unittest
 
 from base import SCRIPT, PromptBase, sh_path
+from textos_orca import SPEC
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 
@@ -151,6 +152,37 @@ class TextosAgentes(unittest.TestCase):
             self.assertIn(k, ph, k)
         self.assertNotIn("Workflow tool", ph)
 
+    def test_phase_chooses_orca_or_subagent(self):
+        ph = read("skills/phase/SKILL.md")
+        passos, orca = ph.split("\n## Orca path\n")
+        sim, nao = [l for l in passos.splitlines() if l.startswith("   - ")][:2]
+        for k in ("`ORCA_AGENT_SESSION_ID` or `ORCA_TERMINAL_HANDLE` set AND", "status --json", "ORCA_CLI_COMMAND", '"Orca path"'):
+            self.assertIn(k, sim, k)
+        for k in ("Otherwise (both empty", "steps 4-5 as written, with the subagent", "never run the Orca CLI"):
+            self.assertIn(k, nao, k)
+        passo4 = next(l for l in passos.splitlines() if l.startswith("4. "))
+        for k in ("ONE Agent call, foreground", 'model: "opus"', 'effort: "high"', "skills/part/subagent.md"):
+            self.assertIn(k, passo4, k)
+        self.assertNotIn("orca", passo4.lower())
+        for k in ("One worker per Part", "Before EVERY worker-start", "never open another", "`finished`: not a stop",
+                  "`lost` does not authorize opening another", "A `worker_done` is not enough", "END the turn",
+                  "the owner types the order in this chat", "worker dispatch:<id>"):
+            self.assertIn(k, orca, k)
+
+    def test_worker_mode(self):
+        w = read("skills/part/worker.md")
+        self.assertLessEqual(len(w.splitlines()), 15)
+        for k in ("orca orchestration ask", "worker_done", "push/PR authorized by the owner", "Workflow", "--body-file",
+                  "Never AskUserQuestion", "tune-up:mapper", "names.part_closed", "part-report.md"):
+            self.assertIn(k, w, k)
+        nunca = "Never: merge, force push, push to main, push --delete, even with the line."
+        self.assertIn(nunca, w)
+        self.assertIn(nunca, read("skills/part/subagent.md"))
+        s = read("skills/part/SKILL.md")
+        self.assertIn("(line `tune-up-part-worker:` in the prompt) read `${CLAUDE_PLUGIN_ROOT}/skills/part/worker.md`", s)
+        self.assertLess(len(s.splitlines()), 100)
+        self.assertIn("Pitfall drafts:", read("templates/part-report.md"))
+
     def test_coordinator_defaults_to_opus(self):
         import glob
         files = ["skills/part/SKILL.md", "skills/plan/SKILL.md",
@@ -260,6 +292,31 @@ class ComandosDaRevisao(PromptBase):
             for marca in (False, True):  # True: the coordinator of a Part worker session runs them too
                 self.sessao(parte_worker=marca)
                 self.assertIsNone(self.bash(c), (marca, c))
+
+    def test_worker_spec_opens_the_part_session(self):
+        orca = read("skills/phase/SKILL.md").split("\n## Orca path\n")[1]
+        spec = re.findall(r"^```\n(.*?)^```$", orca, re.M | re.S)[0]
+        self.assertTrue(spec.startswith("tune-up-part-worker: <NNN> <X>\n"))
+        self.assertIn("`tune-up-part-worker: <NNN> <X>`", orca)  # the follow-up body
+        self.assertIn("\nThis task asks for subagents:", spec)
+        for x, marca in (("A", True), ("B2", True), ("A", False)):
+            cheio = SPEC % spec.replace("<NNN>", "201").replace("<X>", x)
+            self.sessao()
+            self.prompt(cheio if marca else cheio.replace("tune-up-part-worker", "part-worker"))
+            self.assertEqual(self.ler_sessao().get("parte_worker"), marca or None, x)
+
+    def test_guard_lets_the_orca_lines_pass(self):
+        ph = read("skills/phase/SKILL.md")
+        cmds = re.findall(r"^<orca> .*$|(?<=`)(?:<orca>|printenv) [^`]+(?=`)", ph, re.M)
+        self.assertEqual(len(cmds), 8)
+        livres = [r[:-2] if r.endswith(":*") else r.rstrip("*") for r in re.findall(r"Bash\(([^()]*)\)", ph.splitlines()[4])]
+        for c in cmds:
+            for a, b in (("<orca>", "orca"), ("dispatch:<id>", "dispatch:ctx_1"), ("<id>", "ctx_1"), ("<msg>", "msg_1"),
+                         ("<NNN>", "201"), ("<X>", "B"), ("<file>", sh_path(self.tmp) + "/f.md")):
+                c = c.replace(a, b)
+            self.assertNotIn("<", c)
+            self.assertTrue(any(c.startswith(r) for r in livres), c)  # allowed-tools covers what the text tells to run
+            self.assertIsNone(self.bash(c), c)
 
 
 if __name__ == "__main__":
