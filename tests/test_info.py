@@ -13,7 +13,7 @@ from atalho import symlink
 from base import SCRIPT, Base, fwd
 
 sys.path.insert(0, os.path.dirname(SCRIPT))
-from tuneup.info import tem_orca  # noqa: E402
+from tuneup.info import design_doc, tem_orca  # noqa: E402
 
 NAMES = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "templates", "names.json")
 
@@ -146,6 +146,24 @@ class TestInfo(Base):
         for chave in ("../x.md", fora, "ui", "a\0b", ["ui/d.md"]):
             with self.subTest(chave=chave):
                 self.assertEqual(self.doc(chave), fwd(padrao))
+
+    def test_design_doc_chave_insegura_nao_toca_o_disco(self):
+        padrao = self.arquivo(self.cwd, "docs", "DESIGN.md")
+        real = os.path.realpath
+        for chave in ("/etc/x.md", "C:/x.md", "//host/s/x.md", "\\\\host\\s\\x.md", "../x.md",
+                      "$(id).md", "a\nb.md", "telas/decisões.md"):
+            with self.subTest(chave=chave), mock.patch("os.path.realpath", side_effect=real) as rp:
+                self.assertEqual(design_doc({"design_doc": chave}, self.cwd, "DESIGN.md"), fwd(real(padrao)))
+                self.assertEqual([c.args[0] for c in rp.call_args_list if c.args[0].endswith(chave)], [])
+        meu = self.arquivo(self.cwd, "my screens", "d.md")
+        self.assertEqual(design_doc({"design_doc": "my screens/d.md"}, self.cwd, ""), fwd(real(meu)))
+
+    def test_design_doc_caminho_devolvido_inseguro(self):
+        self.arquivo(self.cwd, "docs", "decisões.md")
+        self.assertEqual(design_doc({}, self.cwd, "decisões.md"), "")
+        alvo = self.arquivo(self.cwd, "a$b.md")  # reached through a safe name
+        symlink(alvo, os.path.join(self.cwd, "DESIGN.md"))
+        self.assertEqual(design_doc({}, self.cwd, "DESIGN.md"), "")
 
     def test_design_doc_symlink_para_fora(self):
         fora = self.arquivo(self.tmp, "x.md")

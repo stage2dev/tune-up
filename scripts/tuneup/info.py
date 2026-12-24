@@ -187,20 +187,25 @@ def side_skills(cfg, pasta):
 
 def design_doc(cfg, raiz, nome):
     """Real path of the screen design document, or "". Config key `design_doc`, then `docs/<nome>`,
-    then `<nome>`; only a regular file that resolves inside `raiz`."""
+    then `<nome>`; only a regular file that resolves inside `raiz`. Key, name and returned relative
+    path pass the `plans_dir` text check (the key and name before any filesystem call)."""
     try:
         base = os.path.realpath(raiz)
         chave = cfg.get("design_doc")
-        padroes = [os.path.join("docs", nome), nome] if nome else []
+        padroes = [os.path.join("docs", nome), nome] if plans_relativo(nome) else []
+        invalida = "design_doc invalid (%.200r): not a file inside the project"
+        if chave and not plans_relativo(chave):
+            log_erro("info", invalida % (chave,))
+            chave = None
         for rel in ([chave] if chave else []) + padroes:
             try:
                 real = os.path.realpath(os.path.join(base, rel))
                 if dentro(real, base) and os.path.isfile(real):
-                    return _fwd(real)
+                    return _fwd(real) if plans_relativo(_fwd(os.path.relpath(real, base))) else ""
             except (OSError, ValueError) as e:
                 log_erro("info", "design_doc %r: %r" % (rel[:200], e))
             if rel == chave:
-                log_erro("info", "design_doc invalid (%r): not a file inside the project" % (chave[:200],))
+                log_erro("info", invalida % (chave,))
     except Exception as e:
         log_erro("info", "design_doc: %r" % (e,))
     return ""

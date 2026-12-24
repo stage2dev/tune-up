@@ -313,6 +313,11 @@ class TextosAgentes(unittest.TestCase):
         for s in ("READ ONLY: SELECT", "No secret or personal data",
                   "`subagent_type: general-purpose`, `model: sonnet`", "reruns the deciding query"):
             self.assertIn(s, rules)
+        for s in ("queries AND file/code reads together", '"how many") is one by default',
+                  "BEFORE the first query or code read", "`Round: agent | here - <estimate of queries + reads>`",
+                  "at the 5th: stop", "does not also read code or call the mapper"):
+            self.assertIn(s, rules)
+        self.assertIn("a long round, sent to the agent before any query", t[t.index("\n## Method\n"):t.index("\n1. **")])
         self.assertIn("quanto demora", t.split("---")[1])
 
 
