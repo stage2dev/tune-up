@@ -20,6 +20,8 @@ sh "<plugin>/scripts/py" scripts/guarda.py rota --part --files <names> --diff-fi
 
 Only when `front` (from `rota --part`) is not empty. Once per Part, after the last item, before the end review. It never blocks the PR.
 
+- Only the Part's code: the HTML is an absolute path inside the Part worktree; a running app is one whose process you can show was started from that worktree (you started it there, or its working directory is inside it). A server from the main checkout or of unknown origin, or no way to show it: `not photographed: app is not the Part's code`.
+- Only demo or test data on the screen (test account included): real people's data, or you cannot tell what the app points to = `not photographed: real data`.
 - Photo: one command per screen touched, from the `SCREEN:` lines of the orders (`--espera-texto "<text on the screen>"` for a running app; an HTML file goes without it), one plain command with literal paths like the others:
 
 ```
@@ -28,8 +30,8 @@ sh "<plugin>/scripts/py" skills/design/scripts/capturar.py <local URL or HTML> -
 
   It takes 390 and 1440, light and dark, and prints JSON (`photos`, `failed`); every `cut` note and `failed` entry goes to the critique and to progress, never silent. Production is never photographed.
 - Behind login: Orca's embedded browser when available, with a session that is already open; never type or ask for a password; else `not photographed: <reason>`. The same line for an app that does not start, no browser, Windows, or nothing visible (a type-only change).
-- ONE `tune-up:visual` call (`model: "opus"`, `effort: "medium"`, its agent default), foreground, critique with rules: the photo paths, the design document (or the similar screens), `<plugin>/skills/design/references/regras-de-tela.md` and the `cut` notes. It changes no file. No photo at all: no call.
-- Defects of severity `blocks` go back ONCE to a NEW `tune-up:executor-sonnet` (original order + those defects): it commits, retakes the photo of that screen into a new `--out` folder, opens it and says which are gone. No second round: what stays goes to `names.later`. `should fix` and `polish`: 1 line each in `names.later`.
+- ONE `tune-up:visual` call (`model: "opus"`, `effort: "medium"`, its agent default), foreground, critique with rules: the photo paths, the design document (or the similar screens), `<plugin>/skills/design/references/regras-de-tela.md` and the `cut` notes. Tell it: no name, phone, e-mail or message text in its answer (say "customer name", "phone"). The same holds for the fix order, `names.later` and progress. It changes no file. No photo at all: no call.
+- Defects of severity `blocks` go back ONCE to a NEW `tune-up:executor-sonnet` (original order + those defects + the two rules above, for the retake): it commits, retakes the photo of that screen into a new `--out` folder, opens it and says which are gone. No second round: what stays goes to `names.later`. `should fix` and `polish`: 1 line each in `names.later`.
 - After a fix, redo the names, the patch and `rota --part` (the commit changed) before the end review.
 - Progress: photo paths, defects per severity, fixed, not photographed + reason.
 

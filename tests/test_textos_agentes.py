@@ -86,7 +86,9 @@ class TextosAgentes(unittest.TestCase):
         self.assertTrue((ROOT / regras).is_file())
         r = read("skills/part/review.md")
         tela = r.split("\n## Screen pass\n")[1].split("\n## ")[0]
-        for k in ("`front`", "before the end review", "capturar.py", "tune-up:visual", "not photographed", regras):
+        for k in ("`front`", "before the end review", "capturar.py", "tune-up:visual", "not photographed", regras,
+                  "not photographed: app is not the Part's code", "Only demo or test data",
+                  "no name, phone, e-mail or message text"):
             self.assertIn(k, tela, k)
         self.assertIn(regras, w)
         s = read("skills/part/SKILL.md")
