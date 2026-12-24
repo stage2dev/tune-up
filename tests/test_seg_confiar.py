@@ -159,7 +159,7 @@ class TestRevisaoDaParte(PromptBase):
         salva = g + "review-save --dir '%s' --lens failures --chunk item-B1 --round 1" % s
         pend = g + "review-pending --file '%s/my PROGRESS.md' --part B" % s
         rota = g + "rota --part --files src/A.tsx 'src/b c.tsx' --diff-file %s/d.patch" % s
-        oks = [salva, salva + " --answer-file '%s/a.md'" % s, pend, g + "review-pending --file x.md", rota,
+        oks = [salva, salva + " --answer-file '%s/a.md'" % s, pend, g + "review-pending --file x.md", g + "room", g + "room --running 2", rota,
                g + "rota --files src/A.tsx --part --diff-file d.patch", "python3 %s review-pending --file x.md" % sh_path(SCRIPT)]
         copia, py = os.path.join(self.tmp, "g.py"), 'sh "%s/scripts/py" ' % r
         shutil.copy(SCRIPT, copia)

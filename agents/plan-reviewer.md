@@ -28,6 +28,7 @@ You review a PLAN, not code. Find what would make the plan fail, leak data, writ
    - a write that does not check affected rows becomes a false success?
    - privileged function (SECURITY DEFINER) without `SET search_path` and without a tenant filter?
    - does backfill run before or after the trigger that reacts to it?
+   - Rounds of the Parts table: do two Parts of the same round share a file or both have a migration? does a prerequisite name nothing it uses (then it is only an order)? could a Part start in an earlier round?
    - does an "empty" allowlist/flag mean nobody or everybody? is there a test?
 
 ## Answer

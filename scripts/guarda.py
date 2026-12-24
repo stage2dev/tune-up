@@ -16,6 +16,8 @@ Uso: python3 guarda.py <prompt|inicio|bash|agent|escrita|prod|pos_bash>
                                              {"ok": false, "usage": true, "lens_ran": null})
      python3 guarda.py review-pending --file <progresso> [--part <X>]
                                              (JSON pending/lines; erro = pendente; não lê stdin)
+     python3 guarda.py room [--running N]    (JSON: quantas Partes cabem agora pela RAM livre; erro = uma por vez;
+                                             não lê stdin)
 Lê o JSON do hook no stdin, escreve JSON no stdout quando há decisão.
 Sempre sai com código 0. Exceção interna = não decide nada (fail-open)
 e grava uma linha em <dados>/erros.log.
@@ -70,6 +72,8 @@ except BaseException as _e:
         print('{"ok": false, "lens_ran": false, "error": "import failed"}')
     if sys.argv[1:2] == ["review-pending"]:  # fail-closed: ship stops
         print('{"pending": true, "lines": [], "error": "import failed"}')
+    if sys.argv[1:2] == ["room"]:  # one Part, and only when it is certain that none is running
+        print('{"open": %d, "fits": 1, "error": "import failed"}' % (sys.argv[2:] in ([], ["--running", "0"])))
     sys.exit(0)  # pacote quebrado: fail-open, não decide nada
 
 
