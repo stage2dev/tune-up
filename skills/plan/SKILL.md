@@ -59,7 +59,7 @@ Template and review-loop rules: see "Workflow scripts" in the `part` skill.
 
 ## Step 3 - Coordinator brief
 
-Write `<scratchpad>/<phase>/` brief (name `names.brief`) from `${CLAUDE_PLUGIN_ROOT}/templates/phase/brief.md`. This is where you think: what research overturned, the design, items with size (S/M/L), files and executor (the `executor` that `sh "${CLAUDE_PLUGIN_ROOT}/scripts/py" scripts/guarda.py rota --files <the item's files>` answers, all items in ONE message; with no diff it also lists the security reviewer, which is expected: read only `executor` and `why`), criteria C as query/command, Parts and rounds (below), open questions with a recommendation. Be specific (file:line, column names): the writer decides nothing.
+Write `<scratchpad>/<phase>/` brief (name `names.brief`) from `${CLAUDE_PLUGIN_ROOT}/templates/phase/brief.md`. This is where you think: what research overturned, the design, items with size (S/M/L), files and executor (the `executor` that `sh "${CLAUDE_PLUGIN_ROOT}/scripts/py" scripts/guarda.py rota --files <the item's files>` answers, all items in ONE message; with no diff it also lists the security reviewer, which is expected: read only `executor` and `why`), criteria C as query/command, Parts and rounds (below), open questions with a recommendation. An item with screen files also carries in its goal the design document (`info.design_doc`, or, when empty, the app tokens + 2 or 3 similar screens asked to the mapper in Step 2) and the screen to photograph (local URL or HTML; behind login or not); an item without screen files carries nothing about design. Be specific (file:line, column names): the writer decides nothing.
 
 ### Cut the Parts to run side by side
 

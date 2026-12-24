@@ -276,7 +276,7 @@ def rota_erro(e):
 def parte_erro(e):
     return {"part": True, "risk": True, "reviewers": list(ORDEM),
             "models": {r: "opus" for r in ORDEM}, "effort": "high",
-            "lines": None, "chunks": 1, "why": ["error (%s): route up" % type(e).__name__]}
+            "lines": None, "chunks": 1, "front": [], "why": ["error (%s): route up" % type(e).__name__]}
 
 
 def roda_rota(argv):

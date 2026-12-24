@@ -135,7 +135,7 @@ All commands are `/tune-up:<name>`.
 | `phase` | Runs all Parts of a phase in one chat, one Opus subagent per Part, in sequence; inside Orca, one Orca worker session per Part instead, several side by side when they share no file and the free memory allows, and several phases in one queue (`/tune-up:phase 201 203`). Needs Claude Code v2.1.304+ (SendMessage resumes a finished subagent). |
 | `part` | Runs ONE Part of a planned phase, reviewed once at the end, with a gate, then stops. |
 | `research` | Research that changes NOTHING; ends in numbered questions. |
-| `investigate` | Investigates a bug or failure: read-only first, cause with proof, smallest fix. |
+| `investigate` | Investigates a bug or failure, or how long something takes: read-only first, cause with proof, smallest fix; a long round goes to one read-only agent. |
 | `ship` | Commits and opens the PR with an honest body. |
 | `learn` | Records a new rule (memory, project or user rules, or the plugin source). |
 | `migration` | Applies a database migration to production with a safe protocol, only on your explicit request in the turn. |
@@ -163,7 +163,7 @@ All commands are `/tune-up:<name>`.
 | Reviews for failures | `reviewer-failures` | sonnet | high |
 | Reviews database changes | `reviewer-database` | opus | high |
 | Reviews security | `reviewer-security` | opus | high |
-| Looks at a screen or image, creates a visual asset, makes drafts and prototypes, or critiques a screen against rules (the router reaches it only when `visual_agent` names it) | `visual` | opus | medium |
+| Looks at a screen or image, creates a visual asset, makes drafts and prototypes, or critiques a screen against rules, including the screens a Part touched (the router reaches it only when `visual_agent` names it) | `visual` | opus | medium |
 | Retries an item that already failed on opus (used only when the router's `hard_agent` names it) | `executor-hard` | opus | medium |
 
 You can override models and effort per role in the `models` key of `user.json`.
@@ -255,7 +255,7 @@ The panel uses this distro for the studio actions. Details: [`painel/README.md`]
 | File | What |
 |---|---|
 | `~/.config/tune-up/user.json` | Personal: `language`, `owner`, `reply_style`, `use_types`, `models`, `forbidden_subagent_models`, `names_override`, `protected_paths`, `plugin_source`, `tools`, `auto_prepare` (default `true`), `trim_output` (default `false`: shortens long output of a Bash command that worked, full text kept in a file; `# tune-up: inteiro` in the command skips it). Written by `/tune-up:setup`. Delete it to return to the defaults. |
-| `<project>/.tune-up/project.md` and `config.json` | Per project, created by `/tune-up:profile`. `config.json` holds `main_branches`, `plans_dir` (default `.planning`), `free_repos`, `research_free_paths`, `bash_rules`, `line_limit`, `supabase_guard`, `auto_prepare`, `*_phrases`, `front_globs`, `globs_off`, `risk_globs`, `security_globs`, `database_globs`, `skills_by_glob`, `router` and more. |
+| `<project>/.tune-up/project.md` and `config.json` | Per project, created by `/tune-up:profile`. `config.json` holds `main_branches`, `plans_dir` (default `.planning`), `design_doc` (screen design document; empty = `docs/DESIGN.md`, else `DESIGN.md`), `free_repos`, `research_free_paths`, `bash_rules`, `line_limit`, `supabase_guard`, `auto_prepare`, `*_phrases`, `front_globs`, `globs_off`, `risk_globs`, `security_globs`, `database_globs`, `skills_by_glob`, `router` and more. |
 
 Review regime: an item ends when the executor's tests pass and it commits; the coordinator checks the handoff and the diff stat. A base item (database, security or `risk_globs` by the per-item route, or marked in the goal) is reviewed right after. At the end of the Part one review runs over `git diff <base>..HEAD` with the lenses of `rota --part`. Only CRITICAL/HIGH goes back, grouped by files (up to ~5 findings per executor, in sequence: sonnet, or opus for a CRITICAL, a database or security finding, a Part with a risky item or a second fix), with a recheck of the fix diff; max 2 fixes, then `need_you`. The checker runs after the last fix and must be green on the final HEAD compared with main. MEDIUM/LOW never block: they go to the later document. A reviewer answer is saved with `python3 scripts/guarda.py review-save --dir <dir> --lens <lens> --chunk <label> --round <n> --answer-file <absolute path>` (invalid json counts as a lens that did not run; `usage: true` is a wrong call); `python3 scripts/guarda.py review-pending --file <progress> [--part X]` lists reviews still pending, and `/tune-up:ship` refuses the PR while a "REVIEW PENDING" line is in the progress.
 

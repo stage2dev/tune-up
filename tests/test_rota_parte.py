@@ -16,7 +16,7 @@ from tuneup import usuario as U  # noqa: E402
 with open(os.path.join(os.path.dirname(SCRIPT), "padrao.json"), encoding="utf-8") as _f:
     PADRAO = json.load(_f)
 FRONT = ["src/**", "**/*.tsx"]
-CHAVES = {"part", "risk", "reviewers", "models", "effort", "lines", "chunks", "why"}
+CHAVES = {"part", "risk", "reviewers", "models", "effort", "lines", "chunks", "why", "front"}
 
 
 def git_diff(caminho, mudadas=("+const x = 1",), contexto=0):
@@ -278,6 +278,30 @@ class TestParteDiff(ParteBase):
         self.assertNotIn("../", texto)
         self.assertNotIn("zz", texto)
 
+    def test_front_lista_as_telas(self):
+        r = self.baixo(files=("src/A.tsx",))
+        self.assertEqual(r["front"], ["src/A.tsx"])
+        self.assertEqual(self.parte(files=("db/a.sql",))["front"], [])
+        arqs = ("src/B.CSS", "lib/c.vue", "lib/d.ts", "e.html", "f.jsx", "g.svelte")
+        self.assertEqual(self.parte(files=arqs, front_globs=[])["front"],
+                         ["src/B.CSS", "lib/c.vue", "e.html", "f.jsx", "g.svelte"])
+        self.assertEqual(self.parte(files=arqs, front_globs=["**/*"])["front"],  # rejected glob
+                         ["src/B.CSS", "lib/c.vue", "e.html", "f.jsx", "g.svelte"])
+        self.assertEqual(self.parte(files=arqs, front_globs=["src/**"])["front"], ["src/B.CSS"])
+
+    def test_front_nome_com_espaco(self):
+        nome = "src/My Button.tsx"
+        for diff in (git_diff(nome), ""):
+            r = self.parte(files=(nome,), diff=diff, front_globs=["src/**"])
+            self.assertEqual(r["front"], [nome])
+
+    def test_front_varios_caminhos_num_argumento(self):
+        for diff in (None, ""):
+            self.assertEqual(self.parte(files=("src/A.tsx db/a.sql",), diff=diff)["front"], ["src/A.tsx"])
+            self.assertEqual(self.parte(files=("src/A.tsx src/B.tsx",), diff=diff)["front"],
+                             ["src/A.tsx", "src/B.tsx"])
+        self.assertEqual(self.parte(files=("src/A.tsx Makefile",))["front"], ["src/A.tsx"])
+
     def test_tamanho(self):
         for n, pedacos in ((1, 1), (1500, 1), (1501, 2), (2000, 2), (3001, 3)):
             r = self.baixo(diff=git_diff("src/A.tsx", ("+x",) * (n - 1) + ("-x",), 5))
@@ -389,6 +413,7 @@ class TestParteCli(ParteBase):
                           (ok + ("--diff-file", d), None), (("--files", "src/A.tsx", "--diff-file", "--part"), None)):
             r = self.cli(*args, env=env)
             self.assertEqual(set(r), CHAVES)
+            self.assertEqual(r["front"], [])
             self.assertEqual((r["part"], r["risk"], r["reviewers"], r["models"], r["effort"], r["lines"],
                               r["chunks"]), (True, True, ["failures", "security", "database"],
                                              {"failures": "opus", "security": "opus", "database": "opus"},

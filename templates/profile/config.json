@@ -5,6 +5,8 @@
   "language": "",
   "_comment_plans_dir": "Folder of phase plans, relative to the git toplevel.",
   "plans_dir": ".planning",
+  "_comment_design_doc": "Screen design document, relative to the git toplevel and inside it. Empty = docs/DESIGN.md, else DESIGN.md.",
+  "design_doc": "",
   "_comment_main_branches": "Main branches. Direct commit and force push to them are blocked.",
   "main_branches": ["main", "master"],
   "_comment_merge": "false = Claude never runs gh pr merge; the merge is the owner's.",

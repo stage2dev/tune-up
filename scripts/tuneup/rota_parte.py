@@ -17,6 +17,7 @@ PALAVRAS_FRENTE = ("supabase.auth", "service_role", ".rpc(", "functions.invoke",
                    "password", "secret")
 PALAVRAS_RESTO = tuple(k for k in PALAVRAS if k not in ("../", "..\\")) + (
     "service_role", "dangerouslysetinnerhtml")
+EXT_TELA = (".tsx", ".jsx", ".vue", ".svelte", ".css", ".html")
 RE_COLCHETE = re.compile(r"\[!?\]?[^\]]*\]")  # as fnmatch reads it: a first `]` is literal
 NEUTRAS = ("index ", "new file mode ", "deleted file mode ", "old mode ", "new mode ", "\\ ")
 MODOS_RUINS = (" 120000", " 160000")  # symlink, submodule: the hunk does not show what it points to
@@ -120,6 +121,11 @@ def _exato(caminho, raizes):
     return fim if fim.lower() == rel else rel
 
 
+def _pecas(f):
+    """The paths of several-in-one-string `--files`."""
+    return [p for p in map(_normal, re.split(r"[\s,;|]+", f.translate(ZERO))) if p]
+
+
 def fora_do_diff(files, do_diff, com_hunk, raizes):
     """(`--files` or header paths without a hunk, header paths that are not in `--files`). An
     argument is one path or, when that is not in the diff, several in one string."""
@@ -128,12 +134,32 @@ def fora_do_diff(files, do_diff, com_hunk, raizes):
     for f in files:
         ps = [_exato(f, raizes)]
         if ps[0] not in com_hunk:
-            ps = [_exato(p, raizes) for p in map(_normal, re.split(r"[\s,;|]+", f.translate(ZERO))) if p] or ps
+            ps = [_exato(p, raizes) for p in _pecas(f)] or ps
         citados.update(ps)
         sem += [p for p in ps if p not in com_hunk and p not in sem]
     do_diff = [_exato(p, raizes) for p in do_diff]
     sem += [p for p in do_diff if p not in com_hunk and p not in sem]
     return sem, [p for p in do_diff if p not in citados]
+
+
+def _casa_frente(rels, front):
+    return all(any(casa(c, g) for g in front) for c in rels)
+
+
+def telas_de(files, do_diff, front, raizes):
+    """Screen files of `--files`, each matched by its whole relative path. A string is one name
+    when the diff has it; else it is split as in `fora_do_diff`, when a piece is in the diff or
+    every piece has an extension (so `src/My Button.tsx` stays whole without a diff)."""
+    no_diff = {_exato(p, raizes) for p in do_diff}
+    nomes = []
+    for f in files:
+        ps = _pecas(f)
+        varios = _exato(f, raizes) not in no_diff and (
+            any(_exato(p, raizes) in no_diff for p in ps)
+            or all("." in _barra(p).rsplit("/", 1)[-1] for p in ps))
+        nomes += ps if varios else [f]
+    return [f for f in dict.fromkeys(nomes) if _normal(f).lower().endswith(EXT_TELA)
+            and (not front or _casa_frente([relativo(_normal(f), raizes)], front))]
 
 
 def motivo_fora(rel, front, gl):
@@ -144,7 +170,7 @@ def motivo_fora(rel, front, gl):
         m = _primeiro([rel], gl[k])
         if m:
             return "%s: %s matches %s" % ((k,) + m)
-    if not all(any(casa(c, g) for g in front) for c in rel[1]):
+    if not _casa_frente(rel[1], front):
         return "not in front_globs: %s" % rel[0]
     return None
 
@@ -161,6 +187,7 @@ def rota_parte(files, diff_file, cfg, raiz):
     caminhos, mudadas, linhas, raizes = limpar(files), [], None, raizes_de(raiz)
     if not caminhos:
         risco.append("no files: no information")
+    pedidos, do_diff = list(caminhos), []
     if diff_file is None:
         risco.append("no diff: cannot rule risk out")
     else:
@@ -208,6 +235,7 @@ def rota_parte(files, diff_file, cfg, raiz):
     lentes = [r for r in ORDEM if r in rev]
     return {"part": True, "risk": bool(risco), "reviewers": lentes,
             "models": modelos_lentes(lentes), "effort": "high", "lines": linhas, "chunks": pedacos,
+            "front": telas_de(pedidos, do_diff, front, raizes),
             "why": (risco or ["every file is front and no risk word: low risk"]) + notas}
 
 

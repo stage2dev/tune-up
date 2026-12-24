@@ -32,6 +32,10 @@ REAL DATA (optional; "none" when not applicable)
 UI STATES (front items only)
 loading, read error, empty, retry, unmount on success, same-route navigation does not remount, refetch overwriting optimistic data, double click, no permission, flag off: each one "handled at file:line" or "n/a: reason".
 
+DESIGN AND SCREEN (front items only, an item with files that `rota --part` would list in `front`; an item without them carries neither the DESIGN nor the SCREEN line: delete both, do not write "none")
+DESIGN: <info.design_doc, or when it is empty "app tokens at <file:line> + 2 or 3 similar screens: <paths>" from the mapper>; read it and <absolute plugin root>/skills/design/references/regras-de-tela.md before coding.
+SCREEN: <local URL + a text on the screen, or HTML file, per screen touched; "behind login" when so>
+
 SKILLS TO READ (paths; read before coding; ALWAYS the pitfall skills and the side skills whose paths match an owned file, plus the goal's skills, never the whole list; they conflict: repo convention > pitfall skill > side skill)
 - <absolute path to SKILL.md> - <why, 1 line>
 (Empty: write "none" and the reason.)
