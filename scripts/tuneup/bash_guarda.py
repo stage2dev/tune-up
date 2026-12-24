@@ -15,6 +15,10 @@ RE_CAMINHO = re.compile(r"\S*[/.]\S*")  # a path-like word: its name is not a tr
 RE_ATRIBUI = re.compile(r"[A-Za-z_]\w*=")
 RE_CONFIAR = re.compile(r"(?<![\w-])guarda\.py|perfis_confiaveis|(?<![\w-])(tuneup|confiar|trust)(?![\w-])")
 RE_META = re.compile(r"[;&|<>$`()\n\\{}*?\[~]")  # operators, redirection, expansion, globs
+RE_URL_LOCAL = re.compile(r"https?://(localhost|127(\.[0-9]{1,3}){3})(:[0-9]{1,5})?(/.*)?")
+# skills/design/scripts: script -> (options with a value, flags); capturar's --allow-remote is left out on purpose
+DESIGN = {"direcoes.py": ((), ()), "tokens_to_css.py": (("--prototype", "--out"), ()),
+          "capturar.py": (("--out", "--espera-texto"), ("--full-page",))}
 SAIDAS_NULAS = {"/dev/null", "/dev/stdout", "/dev/stderr", "/dev/tty"}
 
 
@@ -283,6 +287,59 @@ def chamada_contas(cmd):
         return False
     return toks[2] == "tune-up-mkt/scripts/contas.py" and toks[3] in ("status", "falta", "marcar", "config") \
         and not any(t == "--raiz" or t.startswith("--raiz=") for t in toks[4:])
+
+
+def chamada_design(cmd, cwd):
+    """`sh <this plugin>/scripts/py skills/design/scripts/<one of DESIGN> ...` as the design skill
+    writes it: one operand, only the options of DESIGN (full name, once, value apart), `--out` in
+    no protected place, and capturar's target an existing file or a loopback URL. Same refusals as
+    chamada_revisao; any doubt or error is False (the guard asks)."""
+    import shlex
+    if RE_META.search(cmd) or not cmd.isprintable():  # `\r`: shlex splits on it, the shell does not
+        return False
+    try:
+        toks = shlex.split(cmd)
+        script = os.path.basename(toks[2]) if len(toks) > 3 and toks[0] == "sh" else ""
+        rel = "skills/design/scripts/" + script
+        if script not in DESIGN or not _do_plugin(toks[1], "scripts/py") or \
+                not _do_plugin(os.path.join(RAIZ_PLUGIN, rel) if toks[2] == rel else toks[2], rel):
+            return False
+        com_valor, flags = DESIGN[script]
+        soltos, opcoes, resto = [], {}, iter(toks[3:])
+        for t in resto:
+            if t in opcoes:
+                return False
+            if t in flags:
+                opcoes[t] = True
+                continue
+            v = next(resto, "") if t in com_valor else t
+            if not v or v[0] in "-=":  # `=x`: zsh expands it to the path of the command x
+                return False
+            if t in com_valor:
+                opcoes[t] = v
+            else:
+                soltos.append(v)
+        if len(soltos) != 1 or "--out" in opcoes and not _saida_livre(opcoes["--out"], cwd):
+            return False
+        return script != "capturar.py" or "--out" in opcoes and bool(
+            RE_URL_LOCAL.fullmatch(soltos[0]) or os.path.isfile(junta_dir(cwd or os.getcwd(), soltos[0])))
+    except Exception:  # an error here would crash the hook, and a crashed hook lets the command run
+        return False
+
+
+def _do_plugin(tok, rel):
+    """`tok` is exactly this plugin's file `rel`, and no link inside the plugin leads elsewhere."""
+    alvo = os.path.join(RAIZ_PLUGIN, *rel.split("/"))
+    return _exato(tok, alvo) and os.path.normcase(os.path.realpath(alvo)) == \
+        os.path.normcase(os.path.join(os.path.realpath(RAIZ_PLUGIN), *rel.split("/")))
+
+
+def _saida_livre(saida, cwd):
+    """The output is no link, not in a protected place and not a folder that holds one."""
+    if ".." in re.split(r"[/\\]", saida) or not (cwd or os.path.isabs(saida)):
+        return False
+    c = junta_dir(cwd or os.sep, saida)
+    return not os.path.islink(c) and not any(contem_protegida(x, cwd) for x in (c, os.path.realpath(c)))
 
 
 def _exato(tok, alvo):

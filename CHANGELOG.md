@@ -2,6 +2,13 @@
 
 Every new rule goes in through `/tune-up:learn`: memory + a change here + a test/eval + a version.
 
+## 2.35.1
+
+The design skill runs without extra confirmations.
+
+- The Bash guard no longer asks when the design skill runs its own three scripts (`direcoes.py`, `tokens_to_css.py`, `capturar.py`) in the plain form the skill uses, with output outside protected folders.
+- Any other form of these calls still asks: composed command, unknown option, `--allow-remote`, external address, protected output, talk or research mode, PowerShell.
+
 ## 2.35.0
 
 A lighter conversation and better screens.

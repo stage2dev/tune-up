@@ -6,7 +6,7 @@ import time
 from .bash_apagar import PastaDoApagar, achados_apagar
 from .bash_parse import ESCOPO, TEXTO_PS, analisar_git, comandos, git_config_perigosa, tipo_push, flags_curtas, junta_dir, posicionais, sem_heredoc
 from .config import SEVERIDADE, TESTE
-from .bash_guarda import chamada_contas, chamada_info, chamada_revisao, chamada_rota, citacoes, grava_algo, ln_da_guarda, nega_em_conversa, nivel_do_texto
+from .bash_guarda import chamada_contas, chamada_design, chamada_info, chamada_revisao, chamada_rota, citacoes, grava_algo, ln_da_guarda, nega_em_conversa, nivel_do_texto
 from .escrita import alvos_de_escrita, alvos_que_contem, contem_protegida, protecao_da_guarda
 from .leitura import achados_leitura
 from .mensagens import msg
@@ -317,7 +317,9 @@ def achados_bash(cmd, d, cfg, regras_em=None):
             achados.extend(achados_apagar(exe, seg, toks, diretorio, scratch, pasta))
 
     # the marketing skills' exact contas.py call cites the plugin root but writes no guard file
-    nivel = None if chamada_contas(cmd.strip()) else \
+    # so do the design skill's; they write `--out`, so talk/research mode (and PowerShell) still ask
+    design = regras_em is None and not pesquisa and chamada_design(cmd.strip(" \n"), d.get("cwd"))
+    nivel = None if design or chamada_contas(cmd.strip()) else \
         nivel_do_texto(executor, links, cwd, " ".join(escrita) if escreve else "")
     if nivel == "sempre":
         add("perguntar", msg("prot_settings_bash"))
