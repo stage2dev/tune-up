@@ -25,6 +25,7 @@ The new text must stand alone: whoever opens it has not read this conversation.
    - Verified state: branch, PRs (number + state), migrations, what is committed and what is not.
    - Files to read: the goal, progress (`names.progress`) and handoff files. Nothing else; the rest is a point lookup.
    - The EXACT next step (command or action) and whose it is (owner or Claude).
+   - What was tried and failed (and why), so it is not repeated; "none" when nothing failed.
    - Pitfalls of this session: what nearly went wrong, what was discarded, "do NOT re-investigate X".
    - What is left to decide (numbered questions, recommended one marked).
 3. **Pasteable block** in the reply, short, in a code block: the opening prompt of the new session pointing at `HANDOFF.md` by absolute path, plus a `/goal` command with an exit condition of ONE Part (`/tune-up:phase <NNN>` is the default when the phase has more Parts):
