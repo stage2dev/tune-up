@@ -2,6 +2,19 @@
 
 Every new rule goes in through `/tune-up:learn`: memory + a change here + a test/eval + a version.
 
+## 2.35.0
+
+A lighter conversation and better screens.
+
+- Big conversation: past 150k tokens you are told once per 50k band; from 200k Claude is also told to offer `/tune-up:handoff` at the next natural stop. Part workers get no notice.
+- Part workers are recognized when the phase id is not a number.
+- The handoff records what was tried and failed.
+- `tune-up:mapper` answers in at most 25 lines; the rest goes to a map file, and plan, talk and investigate pass its path on.
+- Optional `trim_output` (off by default, turned on in `/tune-up:setup`): long output of a Bash command that worked reaches Claude shortened, with the full text in a file; `# tune-up: inteiro` in the command skips it.
+- New `guarda.py weight` and `/tune-up:status peso`: what weighs on the first turn of the project and was not used.
+- Design: bigger prototype kit with light and dark themes and new optional tokens (old `DESIGN.md` files keep working); screenshots at 390 and 1440 with the installed browser; three visual directions from local data; screen rules and third-party licenses.
+- The design skill goes through screen list, drafts the owner chooses from, prototype, photo, critique and one fix.
+
 ## 2.34.0
 
 Parts side by side inside Orca.
