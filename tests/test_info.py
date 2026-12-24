@@ -9,6 +9,7 @@ import time
 import unittest
 from unittest import mock
 
+from atalho import symlink
 from base import SCRIPT, Base, fwd
 
 sys.path.insert(0, os.path.dirname(SCRIPT))
@@ -109,6 +110,49 @@ class TestInfo(Base):
         self.assertEqual((novo["front_globs"], novo["globs_off"]), (["src/**"], ["**/hooks/**"]))
         for k in ("risk_globs", "security_globs", "database_globs"):  # still the per-item lists
             self.assertEqual(novo[k], i[k])
+
+    def arquivo(self, *partes):
+        p = os.path.join(*partes)
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        open(p, "w", encoding="utf-8").close()
+        return p
+
+    def doc(self, chave=None):
+        if chave is not None:
+            with open(self.arquivo(self.cwd, ".tune-up", "config.json"), "w", encoding="utf-8") as f:
+                json.dump({"design_doc": chave}, f)
+        return self.info()["design_doc"]
+
+    def test_design_doc_docs_antes_da_raiz(self):
+        self.assertEqual(self.doc(), "")
+        os.makedirs(os.path.join(self.cwd, "docs", "DESIGN.md"))  # a directory is not the document
+        self.assertEqual(self.doc(), "")
+        raiz = self.arquivo(self.cwd, "DESIGN.md")
+        self.assertEqual(self.doc(), fwd(raiz))
+        os.rmdir(os.path.join(self.cwd, "docs", "DESIGN.md"))
+        docs = self.arquivo(self.cwd, "docs", "DESIGN.md")
+        self.assertEqual(self.doc(), fwd(docs))
+
+    def test_design_doc_nome_e_chave(self):
+        self.user_json({"names_override": {"design": "TELAS.md"}})
+        self.arquivo(self.cwd, "DESIGN.md")
+        self.assertEqual(self.doc(), "")
+        padrao = self.arquivo(self.cwd, "docs", "TELAS.md")
+        self.assertEqual(self.doc(), fwd(padrao))
+        self.assertEqual(self.doc("ui/d.md"), fwd(padrao))  # missing file
+        meu = self.arquivo(self.cwd, "ui", "d.md")
+        self.assertEqual(self.doc("ui/d.md"), fwd(meu))
+        fora = self.arquivo(self.tmp, "x.md")
+        for chave in ("../x.md", fora, "ui", "a\0b", ["ui/d.md"]):
+            with self.subTest(chave=chave):
+                self.assertEqual(self.doc(chave), fwd(padrao))
+
+    def test_design_doc_symlink_para_fora(self):
+        fora = self.arquivo(self.tmp, "x.md")
+        os.makedirs(os.path.join(self.cwd, "docs"))
+        symlink(fora, os.path.join(self.cwd, "docs", "DESIGN.md"))
+        self.assertEqual(self.doc(), "")
+        self.assertEqual(self.doc("docs/DESIGN.md"), "")
 
     def test_project_md_e_legado(self):
         perfil = os.path.join(self.cwd, ".tune-up")

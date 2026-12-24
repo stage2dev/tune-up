@@ -17,6 +17,7 @@ PALAVRAS_FRENTE = ("supabase.auth", "service_role", ".rpc(", "functions.invoke",
                    "password", "secret")
 PALAVRAS_RESTO = tuple(k for k in PALAVRAS if k not in ("../", "..\\")) + (
     "service_role", "dangerouslysetinnerhtml")
+EXT_TELA = (".tsx", ".jsx", ".vue", ".svelte", ".css", ".html")
 RE_COLCHETE = re.compile(r"\[!?\]?[^\]]*\]")  # as fnmatch reads it: a first `]` is literal
 NEUTRAS = ("index ", "new file mode ", "deleted file mode ", "old mode ", "new mode ", "\\ ")
 MODOS_RUINS = (" 120000", " 160000")  # symlink, submodule: the hunk does not show what it points to
@@ -136,6 +137,10 @@ def fora_do_diff(files, do_diff, com_hunk, raizes):
     return sem, [p for p in do_diff if p not in citados]
 
 
+def _casa_frente(rels, front):
+    return all(any(casa(c, g) for g in front) for c in rels)
+
+
 def motivo_fora(rel, front, gl):
     """Why this path is not front, or None. `rel` is (path, its candidates made relative)."""
     if any(s.strip() == ".." for c in candidatos(rel[0]) for s in _barra(c).split("/")):
@@ -144,7 +149,7 @@ def motivo_fora(rel, front, gl):
         m = _primeiro([rel], gl[k])
         if m:
             return "%s: %s matches %s" % ((k,) + m)
-    if not all(any(casa(c, g) for g in front) for c in rel[1]):
+    if not _casa_frente(rel[1], front):
         return "not in front_globs: %s" % rel[0]
     return None
 
@@ -161,6 +166,8 @@ def rota_parte(files, diff_file, cfg, raiz):
     caminhos, mudadas, linhas, raizes = limpar(files), [], None, raizes_de(raiz)
     if not caminhos:
         risco.append("no files: no information")
+    telas = [f for f in caminhos if _normal(f).lower().endswith(EXT_TELA)
+             and (not front or _casa_frente([relativo(c, raizes) for c in candidatos(f)], front))]
     if diff_file is None:
         risco.append("no diff: cannot rule risk out")
     else:
@@ -207,7 +214,7 @@ def rota_parte(files, diff_file, cfg, raiz):
                      "failures reviewer for the boundaries" % linhas)
     lentes = [r for r in ORDEM if r in rev]
     return {"part": True, "risk": bool(risco), "reviewers": lentes,
-            "models": modelos_lentes(lentes), "effort": "high", "lines": linhas, "chunks": pedacos,
+            "models": modelos_lentes(lentes), "effort": "high", "lines": linhas, "chunks": pedacos, "front": telas,
             "why": (risco or ["every file is front and no risk word: low risk"]) + notas}
 
 

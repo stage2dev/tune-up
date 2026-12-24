@@ -185,6 +185,27 @@ def side_skills(cfg, pasta):
     return achadas, faltam
 
 
+def design_doc(cfg, raiz, nome):
+    """Real path of the screen design document, or "". Config key `design_doc`, then `docs/<nome>`,
+    then `<nome>`; only a regular file that resolves inside `raiz`."""
+    try:
+        base = os.path.realpath(raiz)
+        chave = cfg.get("design_doc")
+        padroes = [os.path.join("docs", nome), nome] if nome else []
+        for rel in ([chave] if chave else []) + padroes:
+            try:
+                real = os.path.realpath(os.path.join(base, rel))
+                if dentro(real, base) and os.path.isfile(real):
+                    return _fwd(real)
+            except (OSError, ValueError) as e:
+                log_erro("info", "design_doc %r: %r" % (rel[:200], e))
+            if rel == chave:
+                log_erro("info", "design_doc invalid (%r): not a file inside the project" % (chave[:200],))
+    except Exception as e:
+        log_erro("info", "design_doc: %r" % (e,))
+    return ""
+
+
 def montar_info(cwd=None):
     from .rota import globs_efetivos  # here: rota imports this module
     from .rota_parte import front_globs
@@ -201,15 +222,18 @@ def montar_info(cwd=None):
     pasta = os.path.dirname(caminho_user_json())
     catalogo = os.path.join(pasta, "skills-catalog.md")
     lado, faltam = side_skills(cfg, pasta)
+    names = nomes(language, usuario["names_override"])
+    raiz = toplevel(cwd)
     return {
         "language": language,
         "owner": usuario["owner"],
         "reply_style": usuario["reply_style"],
-        "names": nomes(language, usuario["names_override"]),
+        "names": names,
         "models": models,
         "forbidden_subagent_models": usuario["forbidden_subagent_models"],
         "profile_path": _fwd(arquivo_perfil(cfg.get("_perfil"))),
-        "plans_dir": _fwd(os.path.normpath(os.path.join(toplevel(cwd), plans))),
+        "plans_dir": _fwd(os.path.normpath(os.path.join(raiz, plans))),
+        "design_doc": design_doc(cfg, raiz, names.get("design")),
         "setup_done": existe,
         "tools": tools,
         "plugin_source": _fwd(repo_git(usuario["plugin_source"])),
