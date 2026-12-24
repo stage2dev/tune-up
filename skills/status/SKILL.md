@@ -1,7 +1,7 @@
 ---
 name: status
 description: "Shows where the work stands in at most 6 lines (git, PRs, phase progress). Use on: status, where are we, how many parts left, what is missing; status, como está, quantas partes faltam, o que falta."
-allowed-tools: Bash(sh "${CLAUDE_PLUGIN_ROOT}/scripts/py" scripts/guarda.py info)
+allowed-tools: Bash(sh "${CLAUDE_PLUGIN_ROOT}/scripts/py" scripts/guarda.py info), Bash(sh "${CLAUDE_PLUGIN_ROOT}/scripts/py" scripts/guarda.py weight)
 ---
 
 # Status
@@ -13,6 +13,10 @@ Context: !`sh "${CLAUDE_PLUGIN_ROOT}/scripts/py" scripts/guarda.py info`
 Fields: `language`, `owner`, `reply_style`, `names{}`, `models{}`, `forbidden_subagent_models` (default `["fable"]`), `profile_path`, `plans_dir`, `setup_done`, `tools`, `plugin_source`, `catalog_path`. Write every reply and document in `language`. Never hardcode marker or document names: use the values in `names` (keys such as `need_you`, `progress`, `part_closed`). Call the user `owner`. If the JSON did not load, run the command once with Bash.
 
 Reply in `language`, in the `reply_style` format, at most 6 lines. No long diagnosis: the owner asks for detail if wanted.
+
+## Weight (only when the argument is `peso` or `weight`)
+
+Run `sh "${CLAUDE_PLUGIN_ROOT}/scripts/py" scripts/guarda.py weight` and nothing else below. Show at most 6 lines: the heaviest unused `origins` first (name and its `suggestion`), then one line saying tokens are an estimate (`/context` is official) and an unused skill does not mean an unused plugin. With `error` or `message`, say it in 1 line. Cut nothing.
 
 ## Collect (simple commands, one per call)
 

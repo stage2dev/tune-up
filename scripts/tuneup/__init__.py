@@ -30,6 +30,7 @@ from .prompt import ev_prompt
 from .sessao import emitir, ev_inicio, log_erro
 from .sql_prod import ev_prod
 from .vagas import roda_vagas
+from .peso import roda_peso
 
 # ---------------------------------------------------------------- main
 
@@ -54,6 +55,9 @@ def main():
         return
     if evento == "room":  # never reads stdin; any error prints "one at a time"
         roda_vagas(sys.argv[2:])
+        return
+    if evento == "weight":  # never reads stdin; any error prints {"error": ...}
+        roda_peso(sys.argv[2:])
         return
     if evento == "rota":  # never reads stdin; any error still prints JSON that routes up
         try:
