@@ -89,24 +89,44 @@ export function parteAberta(p: Pick<Parte, 'status'>): boolean {
 const ID = String.raw`[A-Z0-9][A-Z0-9]{0,2}[a-z]?(?:-[A-Za-z0-9]+)*(?![\w-]|\.\d)`;
 const ID_LETRA = `(?=[A-Z])${ID}`;
 const lista = (id: string) => String.raw`${id}(?:(?:\s*,\s*(?:and\s+)?|\s+e\s+|\s+and\s+)${id})*`;
+const PARTE = String.raw`(?:[Pp]artes?|[Pp]arts?|PARTE|PART)\s+`;
+const FASE = String.raw`(?:[Ff]ases?|[Pp]hases?|FASE|PHASE)\s+`;
 const RE_IDS = [
-  String.raw`\b(?:[Pp]artes?|[Pp]arts?|PARTE|PART)\s+(${lista(ID)})`,
+  String.raw`\b${PARTE}(${lista(ID)})`,
   String.raw`(?<![\w.#-])(${lista(ID_LETRA)})\s+(?:[Mm]ergead[ao]s?|[Ff]echad[ao]s?|[Mm]erged|[Cc]losed)\b`,
   String.raw`^(${lista(ID_LETRA)})\.?$`,
 ];
+// Parte com a fase dita: "Fase 204 E", "177 Parte D1", "Parte B da 197", "Part B of phase 197".
+const RE_COM_FASE = [
+  String.raw`(?<![\w.#/-])(?:${FASE})?(\d+)(?:\s*[:,(]?\s*${PARTE}${lista(ID)}|:?\s+${lista(ID_LETRA)})`,
+  String.raw`(?:\b${PARTE}${lista(ID)}|(?<![\w.#-])${lista(ID_LETRA)})\s+(?:(?:da|of)\s+(?:${FASE})?|\(?${FASE})(\d+)`,
+].join('|');
+// Mencao que nao e espera: entre parenteses, ou "em paralelo com", "antes da", "independe da" ate o fim da frase.
+const RE_NAO_ESPERA = /\([^()]*\)|\b(?:paralel|parallel|junto com|independ|antes d|before\s|n[ãa]o depende|not depend)[^;,.]*/gi;
 
-/** Le o pre-requisito contra as Partes da fase. So bloqueia Parte que existe e segue aberta. */
-export function lerPrerequisito(texto: string | null | undefined, partes: Pick<Parte, 'id' | 'status'>[]): { bloqueio?: string; nota?: string } {
+/** Le o pre-requisito contra as Partes da fase. So bloqueia outra Parte que existe na fase e segue aberta. */
+export function lerPrerequisito(
+  texto: string | null | undefined,
+  partes: Pick<Parte, 'id' | 'status'>[],
+  propria?: string,
+  fase?: string,
+): { bloqueio?: string; nota?: string } {
   const limpo = (texto ?? '').replace(/[*`]/g, '').trim();
-  const citados = new Set(
-    RE_IDS.flatMap((re) => [...limpo.matchAll(new RegExp(re, 'g'))].flatMap((m) => m[1].match(new RegExp(ID, 'g')) ?? [])),
+  if (/^(?:nenhuma?\b|none\b|[-—–]?$)/i.test(limpo)) return {};
+  const destaFase = limpo.replace(new RegExp(RE_COM_FASE, 'g'), (trecho, n1?: string, n2?: string) =>
+    Number(n1 ?? n2) === Number(fase) ? trecho : ' ',
   );
-  if (!citados.size) return /^(?:(?:nenhum|none)\b|[-—–]?$)/i.test(limpo) ? {} : { nota: `Pré-requisito: ${texto}` };
+  const espera = destaFase.replace(RE_NAO_ESPERA, ' ');
+  const citados = new Set(
+    RE_IDS.flatMap((re) => [...espera.matchAll(new RegExp(re, 'g'))].flatMap((m) => m[1].match(new RegExp(ID, 'g')) ?? [])),
+  );
+  if (propria) citados.delete(propria);
   const achadas = partes.filter((p) => citados.has(p.id));
   const abertas = achadas.filter(parteAberta).map((p) => p.id);
   if (abertas.length === 1) return { bloqueio: `espera a Parte ${abertas[0]}` };
   if (abertas.length) return { bloqueio: `espera as Partes ${abertas.slice(0, -1).join(', ')} e ${abertas[abertas.length - 1]}` };
-  return { nota: achadas.length === citados.size ? 'confira se a PR entrou' : `Pré-requisito: ${texto}` };
+  const tudoLido = citados.size > 0 && achadas.length === citados.size && destaFase === limpo;
+  return { nota: tudoLido ? 'confira se a PR entrou' : `Pré-requisito: ${texto}` };
 }
 
 // ---------------------------------------------------------------- execucoes

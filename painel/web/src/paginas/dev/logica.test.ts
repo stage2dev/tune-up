@@ -58,6 +58,33 @@ describe('pre-requisito da Parte', () => {
     expect(lerPrerequisito(texto, partes('ABC'))).toEqual(comFAberta);
     expect(lerPrerequisito(texto, partes('ABCF'))).toEqual(comFFechada);
   });
+  // Celulas reais de outras fases: [celula, Parte dona, fase, Partes fechadas, esperado]
+  const texto = (t: string) => ({ nota: `Pré-requisito: ${t}` });
+  const NENHUM_198 = 'nenhum (pode rodar em paralelo com a Parte A da Fase 198; nenhum arquivo em comum)';
+  const C_204 = 'C no ar; Fase 204 E mergeada (mexe em `agenda_bloqueios.py`)';
+  const D_203 = 'D mergeada; Fase 203 B mergeada (mexe em `/conectar`); H antes (mexe em `catalogo.py`)';
+  const reais: [string, string, string, string, object][] = [
+    [NENHUM_198, 'A', '197', '', {}],
+    ['nenhum (pode rodar em paralelo com a Parte A da 197)', 'A', '198', '', {}],
+    ['nenhum; roda antes da Parte C', 'B', '1', '', {}],
+    ['none (can run in parallel with Part A)', 'B', '1', '', {}],
+    ['independe da Parte A', 'B', '1', '', texto('independe da Parte A')],
+    ['B mergeada, em paralelo com a Parte C', 'D', '1', 'B', confira],
+    ['B mergeada, em paralelo com a Parte C', 'D', '1', '', { bloqueio: 'espera a Parte B' }],
+    ['A mergeada (depois a Parte C usa)', 'B', '1', 'A', confira],
+    ['Parte A fechada', 'A', '1', '', texto('Parte A fechada')],
+    [C_204, 'D', '206', 'ABC', texto(C_204)],
+    [D_203, 'E', '206', 'ABC', { bloqueio: 'espera a Parte D' }],
+    [D_203, 'E', '206', 'ABCD', texto(D_203)],
+    ['Parte B da 197 fechada', 'D', '198', '', texto('Parte B da 197 fechada')],
+    ['Parte C mergeada e Parte B da 197 fechada (feita)', 'E', '198', 'A', { bloqueio: 'espera a Parte C' }],
+    ['177 Parte D em prod', 'F', '178', '', texto('177 Parte D em prod')],
+    ['Part B of phase 197 closed', 'D', '198', '', texto('Part B of phase 197 closed')],
+    ['Parte A da 197 fechada', 'B', '197', '', { bloqueio: 'espera a Parte A' }],
+  ];
+  it.each(reais)('%s (Parte %s da %s, fechadas: %s)', (celula, propria, numero, fechadas, esperado) => {
+    expect(lerPrerequisito(celula, partes(fechadas), propria, numero)).toEqual(esperado);
+  });
   it('plural, id de fora, texto ilegivel e campo ausente', () => {
     expect(lerPrerequisito('A, D e E', partes(''))).toEqual({ bloqueio: 'espera as Partes A, D e E' });
     expect(lerPrerequisito('A e B mergeadas', partes(''))).toEqual({ bloqueio: 'espera as Partes A e B' });

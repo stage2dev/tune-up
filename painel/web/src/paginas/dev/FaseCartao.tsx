@@ -39,7 +39,7 @@ function LinhaParte({ fase, parte, acao, execucao }: { fase: Fase; parte: Parte;
             Ver execução
           </Link>
         )}
-        {parteAberta(parte) && <BotaoRodarParte fase={fase.numero} parte={parte.id} acao={acao} {...lerPrerequisito(parte.prerequisito, fase.partes)} />}
+        {parteAberta(parte) && <BotaoRodarParte fase={fase.numero} parte={parte.id} acao={acao} {...lerPrerequisito(parte.prerequisito, fase.partes, parte.id, fase.numero)} />}
       </div>
       {parte.pr && <PR pr={parte.pr} />}
       {achados.length > 0 && (
