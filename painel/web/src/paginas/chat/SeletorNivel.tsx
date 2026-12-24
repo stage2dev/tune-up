@@ -26,7 +26,7 @@ export function SeletorNivel({ niveis, escolhido, aoEscolher, status }: Props) {
               role="radio"
               aria-checked={sel}
               onClick={() => aoEscolher(a.id)}
-              className={`px-3 py-1.5 rounded-full border text-sm transition-colors ${
+              className={`px-3 py-1.5 max-md:min-h-11 rounded-full border text-sm transition-colors ${
                 sel
                   ? 'bg-[var(--color-accent-subtle)] border-[var(--color-accent)] text-[var(--color-accent)] font-medium'
                   : 'bg-[var(--color-surface)] border-[var(--color-border)] text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-tertiary)] hover:text-[var(--color-text)]'

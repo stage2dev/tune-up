@@ -14,7 +14,7 @@ import { fraseTrabalhando, itensDoPainel, sessaoDaConversa } from './agentesChat
 import { comQueSaiu, grupoDe, GRUPO_CHAT, montarConversa } from './logica';
 import type { SkillsDoPedido } from './useSkillsDoPedido';
 
-const linkDiscreto = 'inline-flex items-center min-h-8 underline text-[var(--color-text-secondary)] hover:text-[var(--color-text)] disabled:opacity-60';
+const linkDiscreto = 'inline-flex items-center min-h-8 max-md:min-h-11 underline text-[var(--color-text-secondary)] hover:text-[var(--color-text)] disabled:opacity-60';
 
 export function ConversaAberta({ id, niveis, skills }: { id: string; niveis: Acao[]; skills: SkillsDoPedido }) {
   const lista = useExecucoes();
@@ -94,7 +94,7 @@ export function ConversaAberta({ id, niveis, skills }: { id: string; niveis: Aca
       <div role="status" className="rounded-lg border p-3 text-sm grid gap-2" style={{ background: 'var(--color-attention-subtle)', borderColor: 'color-mix(in srgb, var(--color-attention) 40%, transparent)' }}>
         <p className="font-medium">{exec.espera_terminal ? 'O Claude pediu uma permissão e está esperando no terminal.' : 'O Claude está esperando uma resposta no terminal.'}</p>
         <div>
-          <Botao variante="secundario" enviando={abrir.isPending} textoEnviando="Abrindo…" onClick={abrirTerminal}>
+          <Botao className="max-md:min-h-11" enviando={abrir.isPending} textoEnviando="Abrindo…" onClick={abrirTerminal}>
             Abrir no terminal
           </Botao>
         </div>
@@ -143,7 +143,7 @@ export function ConversaAberta({ id, niveis, skills }: { id: string; niveis: Aca
             )}
           </Detalhes>
           {ativa && (
-            <Botao variante="perigo" className="min-h-10" onClick={() => setConfirmaParar(true)}>
+            <Botao variante="fantasma" className="min-h-10 max-md:min-h-11 text-[var(--color-error)]!" onClick={() => setConfirmaParar(true)}>
               parar
             </Botao>
           )}

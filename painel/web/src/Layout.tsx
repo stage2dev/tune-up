@@ -2,6 +2,7 @@
 // (sem zustand/API deles; menu em gaveta no celular; navegacao do painel tune-up)
 import { useEffect, useState } from 'react';
 import { Link, Outlet, useLocation } from 'react-router';
+import { useQueryClient } from '@tanstack/react-query';
 import { Blocks, Home, ListChecks, Menu, X, Zap, type LucideIcon } from 'lucide-react';
 import { useEstado, useExecucoes, useModulos, useSessao } from './api/ganchos';
 import { nomeDoProjeto } from './api/projeto';
@@ -32,18 +33,21 @@ function useNome(): string {
   return !estado.data && (semServidor || estado.isError || estado.errorUpdatedAt > 0) ? '' : nomeDoProjeto(estado.data);
 }
 
-function Navegacao({ aoEscolher }: { aoEscolher?: () => void }) {
-  const { pathname } = useLocation();
+/** Quantas coisas esperam o dono; so conta depois que as duas respostas chegaram: numero pela metade nao. */
+function useEsperando(): number {
   const estado = useEstado();
   const execucoes = useExecucoes();
+  return estado.isPending || execucoes.isPending
+    ? 0
+    : juntarPrecisa(lerEstado(estado.data).estado?.precisa_de_voce ?? [], execucoes.data ?? []).length;
+}
+
+function Navegacao({ aoEscolher }: { aoEscolher?: () => void }) {
+  const { pathname } = useLocation();
   const modulos = useModulos();
   const atual = lugarDoCaminho(pathname);
   const nomeMenu = useNome();
-  // so conta depois que as duas respostas chegaram: numero pela metade nao
-  const esperando =
-    estado.isPending || execucoes.isPending
-      ? 0
-      : juntarPrecisa(lerEstado(estado.data).estado?.precisa_de_voce ?? [], execucoes.data ?? []).length;
+  const esperando = useEsperando();
   const alertas = (modulos.data?.modulos ?? []).reduce((soma, m) => soma + (m.alertas ?? 0), 0);
   return (
     <>
@@ -63,7 +67,7 @@ function Navegacao({ aoEscolher }: { aoEscolher?: () => void }) {
             to={para}
             onClick={aoEscolher}
             aria-current={atual !== lugar ? undefined : pathname === para ? 'page' : 'true'}
-            className={`relative flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-colors ${
+            className={`relative flex items-center gap-3 px-3 py-2 max-md:min-h-11 rounded-lg text-sm transition-colors ${
               atual === lugar
                 ? 'bg-[var(--color-accent-subtle)] text-[var(--color-accent)] font-medium before:content-[""] before:absolute before:left-0 before:top-2 before:bottom-2 before:w-0.5 before:rounded-full before:bg-[var(--color-accent)]'
                 : 'text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-tertiary)] hover:text-[var(--color-text)]'
@@ -100,6 +104,8 @@ export function Layout() {
   const [aberto, setAberto] = useState(false);
   const { pathname } = useLocation();
   const sessao = useSessao();
+  const esperando = useEsperando();
+  const consultas = useQueryClient();
   useAvisoDeFim();
 
   const nome = useNome();
@@ -155,6 +161,7 @@ export function Layout() {
           >
             <Menu size={20} aria-hidden="true" />
           </button>
+          <SeloAlertas total={esperando} um="esperando você" varios="esperando você" />
           <span className="text-sm font-semibold">{nome}</span>
         </header>
 
@@ -170,7 +177,7 @@ export function Layout() {
           >
             <span className="w-1.5 h-1.5 rounded-full shrink-0 bg-[var(--color-error)]" aria-hidden="true" />
             <span className="flex-1">Não consegui falar com o painel. Ele está ligado?</span>
-            <button type="button" onClick={() => void sessao.refetch()} className="underline text-[var(--color-accent)] shrink-0">
+            <button type="button" onClick={() => void consultas.refetchQueries({ type: 'active' })} className="underline text-[var(--color-accent)] shrink-0">
               Tentar de novo
             </button>
           </div>

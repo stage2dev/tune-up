@@ -13,6 +13,7 @@ import types  # noqa: E402
 import unittest  # noqa: E402
 from unittest import mock  # noqa: E402
 
+import config  # noqa: E402
 import lancador  # noqa: E402
 import painel  # noqa: E402
 from test_lancador import ACOES_TESTE, ESTADO, CLIFalso, cfg_teste  # noqa: E402
@@ -91,6 +92,19 @@ class TesteHTTP(unittest.TestCase):
         self.assertEqual((st, d["fases"], d["projeto"]), (200, [], {"nome": "Teste"}))
         self.assertEqual(self.pedir("GET", "/api/nada")[0], 404)
         self.assertEqual(self.pedir("GET", "/api/agentes?sessao=../x")[0], 400)
+
+    def test_avisos_dizem_onde_nasceram(self):
+        antes = self.app.cfg.get("avisos")
+        self.app.cfg["avisos"] = [config.AvisoPadrao("usei os padrões"), "painel.json ilegível"]
+        try:
+            self.app.estado.invalidar()
+            d = json.loads(self.pedir("GET", "/api/estado")[2])
+        finally:
+            self.app.cfg["avisos"] = antes
+            self.app.estado.invalidar()
+        self.assertEqual(d["avisos_config"], ["usei os padrões", "painel.json ilegível"])
+        self.assertEqual(d["avisos_padrao"], ["usei os padrões"])
+        self.assertEqual(d["avisos"][:2], d["avisos_config"])
 
     def test_custo(self):
         sid = "33333333-3333-4333-8333-333333333333"

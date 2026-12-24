@@ -74,4 +74,7 @@ export interface Estado {
   fases: Fase[];
   prs: PR[];
   avisos: string[];
+  /** Os de `avisos` que nasceram na configuracao, e os que so dizem que valeu o padrao; servidor antigo nao manda. */
+  avisos_config?: string[];
+  avisos_padrao?: string[];
 }

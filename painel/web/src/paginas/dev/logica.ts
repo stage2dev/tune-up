@@ -1,6 +1,7 @@
 // Funcoes puras das telas de desenvolvimento (sem React), testadas em logica.test.ts.
 import { apiPost, ErroApi } from '../../api/cliente';
 import type { Execucao, EventoExecucao, ResumoModulo } from '../../api/tipos';
+import { comecoDoPedido, grupoDe, GRUPO_CHAT } from '../chat/logica';
 import type { Estado, Fase, ItemRevisado, Parte, Pendencia, StatusParte } from './tipos';
 
 // ---------------------------------------------------------------- estado
@@ -61,6 +62,9 @@ export function agrupar(fases: Fase[], busca: string): Grupos {
   }
   return g;
 }
+
+/** Plano escrito em ingles: "Phase 001" / "Part A" aparecem como "Fase" / "Parte"; o resto do texto fica igual. */
+export const tituloEmPortugues = (t: string): string => t.replace(/^Phase(?=\s+\d)/, 'Fase').replace(/^Part(?=\s+[A-Z0-9]\b)/, 'Parte');
 
 export const SELO_PARTE: Record<StatusParte, { rotulo: string; tom: 'ok' | 'atencao' | 'destaque' | 'neutro' }> = {
   fechada: { rotulo: 'Fechada', tom: 'ok' },
@@ -128,9 +132,9 @@ export function lerPrerequisito(
   if (abertas.length === 1) return { bloqueio: `espera a Parte ${abertas[0]}` };
   if (abertas.length) return { bloqueio: `espera as Partes ${abertas.slice(0, -1).join(', ')} e ${abertas[abertas.length - 1]}` };
   const tudoLido = citados.size > 0 && achadas.length === citados.size && destaFase === limpo;
-  if (!tudoLido) return { nota: `Pré-requisito: ${texto}` };
+  if (!tudoLido) return { nota: `Pré-requisito: ${tituloEmPortugues(texto ?? '')}` };
   // alem de "ids + mergeadas/fechadas" ha mais coisa (antes, depois, A+B, parenteses): mostra a celula junto
-  return { nota: RE_SO_FEITAS.test(limpo) ? 'confira se a PR entrou' : `confira se a PR entrou · Pré-requisito: ${texto}` };
+  return { nota: RE_SO_FEITAS.test(limpo) ? 'confira se a PR entrou' : `confira se a PR entrou · Pré-requisito: ${tituloEmPortugues(texto ?? '')}` };
 }
 
 // ---------------------------------------------------------------- execucoes
@@ -186,25 +190,44 @@ export interface ItemPrecisa {
   para?: string; // rota interna
 }
 
+/** A caixa da conversa aceita mesmo uma resposta (permissao presa no terminal nao conta: escrever cancela). */
+export const respondeNaTela = (e: Execucao): boolean =>
+  grupoDe(e) === GRUPO_CHAT && !!(e.pode_responder || (e.pode_interromper && !e.espera_terminal));
+
 export function juntarPrecisa(pendencias: Pendencia[], execucoes: Execucao[]): ItemPrecisa[] {
+  // a execucao de "Rodar Parte" e o marcador do plano da mesma Parte sao uma decisao so
+  const juntadas = new Set<Pendencia>();
   const deExec: ItemPrecisa[] = execucoes
     .filter((e) => e.estado === 'precisa_de_voce')
-    .map((e) => ({
-      chave: `exec-${e.id}`,
-      origem: 'execucao',
-      titulo: e.titulo,
-      texto: 'A sessão do Claude está esperando uma resposta sua no terminal.',
-      para: `/execucoes/${e.id}`,
+    .map((e) => {
+      const doPlano = pendencias.filter((p) => !juntadas.has(p) && !!e.parte && e.parte === p.parte && Number(e.fase) === Number(p.fase));
+      doPlano.forEach((p) => juntadas.add(p));
+      const onde = respondeNaTela(e) ? '' : ' no terminal';
+      return {
+        chave: `exec-${e.id}`,
+        origem: 'execucao',
+        titulo: doPlano.length
+          ? `Fase ${e.fase} · Parte ${e.parte} · espera por você`
+          : (grupoDe(e) === GRUPO_CHAT && comecoDoPedido(e.params?.pedido)) || e.titulo,
+        texto: doPlano.length
+          ? `${doPlano.map((p) => p.texto).join(' ')}${onde && ' Responda no terminal.'}`
+          : `A sessão do Claude está esperando uma resposta sua${onde}.`,
+        para: `/execucoes/${e.id}`,
+      };
+    });
+  const deEstado: ItemPrecisa[] = pendencias
+    .filter((p) => !juntadas.has(p))
+    .map((p, i) => ({
+      chave: `est-${p.fase}-${p.parte ?? ''}-${i}`,
+      origem: 'estado',
+      titulo: `Fase ${p.fase}${p.parte ? ` · Parte ${p.parte}` : ''} · ${p.tipo === 'pergunta' ? 'pergunta aberta' : 'espera por você'}`,
+      texto: p.texto,
+      para: p.parte ? `/fases#${ancoraDaParte(p.fase, p.parte)}` : '/fases',
     }));
-  const deEstado: ItemPrecisa[] = pendencias.map((p, i) => ({
-    chave: `est-${p.fase}-${p.parte ?? ''}-${i}`,
-    origem: 'estado',
-    titulo: `Fase ${p.fase}${p.parte ? ` · Parte ${p.parte}` : ''} · ${p.tipo === 'pergunta' ? 'pergunta aberta' : 'espera por você'}`,
-    texto: p.texto,
-    para: '/fases',
-  }));
   return [...deExec, ...deEstado];
 }
+
+export const ancoraDaParte = (fase: string, parte: string): string => `parte-${fase}-${parte}`;
 
 // ---------------------------------------------------------------- iniciar execucao
 export interface PedidoInicio {

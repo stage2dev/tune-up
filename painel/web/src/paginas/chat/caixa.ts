@@ -61,6 +61,10 @@ export function estadoCaixa(sit: SituacaoCaixa, textoVazio: boolean): EstadoCaix
   }
   if (estado === 'sumiu') return { ...base, modo: 'sumiu', placeholder: 'Esta conversa acabou.' };
   if (estado === 'rodando' || estado === 'precisa_de_voce') {
+    // espera que so o terminal resolve: a tela nao manda "esperar terminar"
+    if (estado === 'precisa_de_voce' && !podeInterromper && sit.motivo_fechada !== 'sem_sessao') {
+      return { ...base, modo: 'bloqueada', dica: 'Para responder, use o botão “Abrir no terminal”.', placeholder: 'A resposta é no terminal.' };
+    }
     if (podeInterromper === undefined) return { ...base, modo: 'ocupado', placeholder: 'O Claude está trabalhando…' };
     if (!podeInterromper) {
       if (sit.motivo_fechada === 'sem_sessao') return { ...base, modo: 'comecando', placeholder: 'começando…' };

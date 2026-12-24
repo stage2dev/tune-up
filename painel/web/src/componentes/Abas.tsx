@@ -39,7 +39,7 @@ export function Abas({ abas, ativa, aoTrocar, children }: Props) {
 
   return (
     <div>
-      <div role="tablist" className="flex gap-1 overflow-x-auto border-b border-[var(--color-border)] mb-4">
+      <div role="tablist" className="flex gap-1 overflow-x-auto overflow-y-hidden border-b border-[var(--color-border)] mb-4">
         {abas.map((a, i) => {
           const sel = a.id === ativa;
           return (

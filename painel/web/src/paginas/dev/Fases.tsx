@@ -72,7 +72,7 @@ export default function Fases() {
           className="w-full h-10 pl-9 pr-3 rounded-lg border border-[var(--color-input-border)] bg-[var(--color-input-bg)] text-sm"
         />
       </label>
-      <AvisosDoLeitor avisos={e.avisos} />
+      <AvisosDoLeitor estado={e} />
       {nada ? (
         <EstadoVazio
           titulo={buscando ? 'Nenhuma fase encontrada' : 'Ainda não há fases'}

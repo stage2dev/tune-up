@@ -126,6 +126,8 @@ export interface Estado {
   prs: PR[];
   sessoes: SessaoClaude[];
   avisos: string[];
+  avisos_config: string[]; // os de `avisos` que nasceram na config (os outros vêm da leitura)
+  avisos_padrao: string[]; // os de `avisos_config` que só dizem que valeu o padrão (não são problema)
 }
 
 /** Se a montagem quebrar, o servidor devolve 200 com só estes campos. */

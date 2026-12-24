@@ -71,7 +71,7 @@ export default function ExecucaoDetalhe() {
   const controles = (
     <Cartao className="mb-4" titulo="Controles" icone={<Clock size={16} aria-hidden="true" />} acao={<span className="text-sm tabular-nums" aria-label="Tempo">{tempoDecorrido(exec.iniciada_em, fim)}</span>}>
       <div className="flex flex-wrap gap-2">
-        <Botao icone={<SquareTerminal size={14} aria-hidden="true" />} enviando={abrir.isPending} textoEnviando="Abrindo…" onClick={abrirTerminal}>
+        <Botao className="max-md:min-h-11" icone={<SquareTerminal size={14} aria-hidden="true" />} enviando={abrir.isPending} textoEnviando="Abrindo…" onClick={abrirTerminal}>
           Abrir no terminal
         </Botao>
         {ativa && !mod && (

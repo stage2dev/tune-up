@@ -46,7 +46,7 @@ export function FaixaResumo({ r }: { r: Resumo }) {
   return (
     <section aria-label="Resumo" className="hud-panel p-4 grid gap-4 md:grid-cols-[auto_auto_1fr_1fr] md:items-start">
       <div className="grid grid-cols-2 gap-4 md:contents">
-        <Numero valor={r.sessoesRodando} rotulo={r.sessoesRodando === 1 ? 'sessão trabalhando' : 'sessões trabalhando'} detalhe={`de ${r.sessoesTotal} na lista`} />
+        <Numero valor={r.sessoesRodando} rotulo={r.sessoesRodando === 1 ? 'sessão trabalhando' : 'sessões trabalhando'} detalhe={`de ${r.sessoesTotal} na lista${r.sessoesEsperando ? ` · ${r.sessoesEsperando} esperando você` : ''}`} />
         <Numero valor={r.agentesAtivos} rotulo={r.agentesAtivos === 1 ? 'agente ativo' : 'agentes ativos'} />
       </div>
       <Detalhes className="md:col-span-2">

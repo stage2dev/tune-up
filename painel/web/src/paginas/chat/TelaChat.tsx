@@ -15,7 +15,7 @@ import { acoesDoChat, grupoDe, GRUPO_CHAT } from './logica';
 import { useSkillsDoPedido } from './useSkillsDoPedido';
 
 const botaoTopo =
-  'inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] text-xs text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-tertiary)]';
+  'inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] max-md:min-h-11 text-xs text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-tertiary)]';
 
 export default function TelaChat() {
   const { id } = useParams();
@@ -62,7 +62,7 @@ export default function TelaChat() {
         texto="Este painel não trouxe nenhum tipo de pedido para o chat. Atualize o painel para a versão nova e abra esta página de novo."
       />,
     );
-  } else centro = <NovaConversa niveis={niveis} skills={skills} abaixo={<Inicio aoPedir={() => document.querySelector<HTMLTextAreaElement>('textarea[aria-label="Escreva o seu pedido"]')?.focus()} />} />;
+  } else centro = <NovaConversa niveis={niveis} skills={skills} abaixo={<Inicio comCaixa />} />;
 
   return (
     <div className="h-full flex min-w-0">

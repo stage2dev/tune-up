@@ -34,7 +34,7 @@ export function BotaoRodarParte({ fase, parte, acao, bloqueio, nota }: Props) {
       )}
       <Botao
         variante="secundario"
-        className="h-8"
+        className="h-8 max-md:min-h-11"
         icone={<Play size={14} aria-hidden="true" />}
         disabled={!acao || !!bloqueio}
         aria-describedby={aviso ? idAviso : undefined}

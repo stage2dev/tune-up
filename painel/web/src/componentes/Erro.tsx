@@ -7,14 +7,14 @@ import { Detalhes, ehTecnico } from './Detalhes';
 /** Erro de carregamento, com botao "Tentar de novo" (passe refetch). */
 export function Erro({ erro, aoTentar }: { erro: unknown; aoTentar?: () => void }) {
   const msg = erro instanceof Error && erro.message ? erro.message : 'Algo deu errado.';
-  // a faixa do Layout ja disse que o painel nao responde: aqui fica so o botao
+  // a faixa do Layout ja disse que o painel nao responde e tem o unico "Tentar de novo" (recarrega tudo)
   const naFaixa = useSessao().isError && msg === MSG_SEM_SERVIDOR;
   const botao = aoTentar && (
     <Botao variante="secundario" className="mt-2 h-10" onClick={aoTentar}>
       Tentar de novo
     </Botao>
   );
-  if (naFaixa) return <div>{botao}</div>;
+  if (naFaixa) return null;
   return (
     <div
       role="alert"

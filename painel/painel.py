@@ -73,8 +73,7 @@ class Estado:
                 except Exception as e:  # nunca derruba o servidor
                     dado = {"erro": "falha ao montar o estado: %s" % type(e).__name__, "avisos": [str(e)[:300]]}
                 dado["projeto"] = {"nome": self.cfg.get("nome") or ""}
-                avisos_cfg = [a for a in self.cfg.get("avisos") or [] if a not in (dado.get("avisos") or [])]
-                dado["avisos"] = avisos_cfg + list(dado.get("avisos") or [])
+                dado.update(config.avisos_do_estado(self.cfg.get("avisos"), dado.get("avisos")))
                 corpo = json.dumps(dado, ensure_ascii=False).encode("utf-8")
                 self._ultimo = (time.monotonic(), dado, corpo)
             return dado, corpo

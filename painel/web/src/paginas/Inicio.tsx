@@ -5,10 +5,10 @@ import { ArrowRight } from 'lucide-react';
 import { MSG_SEM_SERVIDOR } from '../api/cliente';
 import { useEstado, useExecucoes } from '../api/ganchos';
 import type { Execucao } from '../api/tipos';
-import { Botao, Cartao, Erro, EsqueletoPagina, EstadoVazio, Selo } from '../componentes';
+import { Cartao, Erro, EsqueletoPagina, EstadoVazio, Selo } from '../componentes';
 import { AvisosDoLeitor } from './dev/AvisosDoLeitor';
-import { juntarPrecisa, lerEstado } from './dev/logica';
-import { comecoDoPedido, destinoDaExecucao, grupoDe, GRUPO_CHAT } from './chat/logica';
+import { ancoraDaParte, juntarPrecisa, lerEstado, respondeNaTela } from './dev/logica';
+import { comecoDoPedido, destinoDaExecucao } from './chat/logica';
 import { partesEsperando, prontasHoje } from './logicaInicio';
 
 const botao =
@@ -34,7 +34,7 @@ function Linha({ e }: { e: Execucao }) {
   );
 }
 
-export default function Inicio({ aoPedir }: { aoPedir?: () => void }) {
+export default function Inicio({ comCaixa }: { comCaixa?: boolean }) {
   const estado = useEstado();
   const execucoes = useExecucoes();
 
@@ -76,9 +76,9 @@ export default function Inicio({ aoPedir }: { aoPedir?: () => void }) {
                     <p className="text-sm font-medium break-words">{p.titulo}</p>
                     <p className="text-sm text-[var(--color-text-secondary)] break-words">{p.texto}</p>
                   </div>
-                  {/* so a conversa tem caixa para responder; o resto abre onde esta */}
+                  {/* "Responder" so quando a caixa da conversa aceita; o resto abre onde esta */}
                   <Link to={x ? destinoDaExecucao(x) : (p.para ?? '/fases')} className={botao}>
-                    {x && grupoDe(x) === GRUPO_CHAT ? 'Responder' : 'Abrir'}
+                    {x && respondeNaTela(x) ? 'Responder' : 'Abrir'}
                     <ArrowRight size={14} aria-hidden="true" />
                   </Link>
                 </li>
@@ -94,7 +94,7 @@ export default function Inicio({ aoPedir }: { aoPedir?: () => void }) {
             {rodando.map((x) => <Linha key={x.id} e={x} />)}
             {esperando.map((p) => (
               <li key={`${p.fase}-${p.parte}`}>
-                <Link to="/fases" className="flex items-center gap-3 rounded-lg px-2 py-2 hover:bg-[var(--color-bg-tertiary)]">
+                <Link to={`/fases#${ancoraDaParte(p.fase, p.parte)}`} className="flex items-center gap-3 rounded-lg px-2 py-2 hover:bg-[var(--color-bg-tertiary)]">
                   <span className="flex-1 min-w-0 text-sm font-medium">{`Fase ${p.fase}, Parte ${p.parte}`}</span>
                   <Selo estado="todo" rotulo={p.motivo} />
                 </Link>
@@ -129,13 +129,11 @@ export default function Inicio({ aoPedir }: { aoPedir?: () => void }) {
         </Cartao>
       )}
 
-      {aoPedir && e && !erroEstado && !execucoes.isError && !semExecucoes && e.fases.length + exec.length + precisa.length + prsAbertas.length === 0 && (
-        <EstadoVazio titulo="Nada por aqui ainda" texto="Faça o primeiro pedido: o que o Claude estiver fazendo aparece aqui embaixo.">
-          <Botao onClick={aoPedir}>Escrever o primeiro pedido</Botao>
-        </EstadoVazio>
+      {comCaixa && e && !erroEstado && !execucoes.isError && !semExecucoes && e.fases.length + exec.length + precisa.length + prsAbertas.length === 0 && (
+        <EstadoVazio titulo="O que o Claude estiver fazendo aparece aqui embaixo." />
       )}
 
-      {e && <AvisosDoLeitor avisos={e.avisos} />}
+      {e && <AvisosDoLeitor estado={e} />}
     </>
   );
 }

@@ -80,7 +80,7 @@ describe('pre-requisito da Parte', () => {
     ['Parte B da 197 fechada', 'D', '198', '', texto('Parte B da 197 fechada')],
     ['Parte C mergeada e Parte B da 197 fechada (feita)', 'E', '198', 'A', { bloqueio: 'espera a Parte C' }],
     ['177 Parte D em prod', 'F', '178', '', texto('177 Parte D em prod')],
-    ['Part B of phase 197 closed', 'D', '198', '', texto('Part B of phase 197 closed')],
+    ['Part B of phase 197 closed', 'D', '198', '', { nota: 'Pré-requisito: Parte B of phase 197 closed' }],
     ['Parte A da 197 fechada', 'B', '197', '', { bloqueio: 'espera a Parte A' }],
     ['B antes; A mergeada', 'C', '1', 'A', junto('B antes; A mergeada')],
     ['A mergeada; roda depois da C', 'B', '1', 'A', junto('A mergeada; roda depois da C')],
@@ -116,6 +116,18 @@ describe('estado e inicio', () => {
     expect(itens.map((i) => i.chave.split('-')[0])).toEqual(['exec', 'est']);
     expect(itens[0].para).toBe('/execucoes/b');
     expect(itens[1].titulo).toContain('Fase 187');
+  });
+  it('a mesma decisao conta uma vez; a conversa usa o comeco do pedido; o marcador leva a Parte', () => {
+    const marca = { fase: '001', parte: 'B', tipo: 'marcador' as const, texto: 'responder Q1.', origem: 'x' };
+    const rodar = { ...exec('r', 'precisa_de_voce'), fase: '001', parte: 'B' };
+    const juntos = juntarPrecisa([marca], [rodar]);
+    expect(juntos).toHaveLength(1);
+    expect(juntos[0]).toMatchObject({ chave: 'exec-r', titulo: 'Fase 001 · Parte B · espera por você', para: '/execucoes/r' });
+    expect(juntos[0].texto).toContain('responder Q1.');
+    const chat = { ...exec('c', 'precisa_de_voce'), grupo: 'chat', params: { pedido: 'muda o botão' } };
+    const separados = juntarPrecisa([marca], [chat]);
+    expect(separados.map((i) => i.titulo)).toEqual(['muda o botão', 'Fase 001 · Parte B · espera por você']);
+    expect(separados[1].para).toBe('/fases#parte-001-B');
   });
 });
 

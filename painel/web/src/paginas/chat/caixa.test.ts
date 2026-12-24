@@ -30,6 +30,13 @@ describe('estadoCaixa', () => {
     expect(c).toMatchObject({ modo: 'interromper', botao: 'Interromper e enviar', interromper: true });
     expect(c.dica).toMatch(/para o que está fazendo/);
   });
+  it('so o terminal responde: manda usar o botao, nunca esperar terminar', () => {
+    for (const pode_interromper of [false, undefined]) {
+      const c = estadoCaixa({ estado: 'precisa_de_voce', pode_responder: false, pode_interromper, motivo_fechada: 'regras' }, true);
+      expect(c).toMatchObject({ habilitada: false, botao: null });
+      expect(c.dica).toContain('Abrir no terminal');
+    }
+  });
   it('precisa_de_voce sem pode_responder, com pode_interromper: envia interrompendo', () => {
     const c = estadoCaixa({ estado: 'precisa_de_voce', pode_responder: false, pode_interromper: true }, true);
     expect(c).toMatchObject({ modo: 'esperando', botao: 'Enviar', interromper: true, habilitada: true });
