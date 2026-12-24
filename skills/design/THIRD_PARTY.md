@@ -7,7 +7,7 @@ Parts of `skills/design` come from the projects below. Paths are relative to `sk
 - Repository: https://github.com/nextlevelbuilder/ui-ux-pro-max-skill
 - Commit: 96cb393
 - Used: `data/colors.csv`, `data/products.csv`, `data/styles.csv`, `data/typography.csv`
-- Modified: yes. Columns and rows cut; kept values unchanged.
+- Modified: yes. Columns and rows cut; kept values unchanged, except `Preferred Mode` set to `dark` for Dark Mode (OLED) and Cyberpunk UI.
 - Licence: MIT
 
 ```text

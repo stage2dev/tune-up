@@ -240,6 +240,11 @@ def directions(tables, text):
     pool = unique(matched + neutral + tables["products"])
     palette_of = {r["Product Type"]: r for r in tables["colors"]}
 
+    dark_asked = any("dark" in terms for terms in mood)
+    if dark_asked:  # dark palettes first; the sort keeps the order inside each half
+        pool.sort(key=lambda p: not (p["Product Type"] in palette_of
+                                     and is_dark(palette_of[p["Product Type"]])))
+
     palettes, primaries = [], set()
     for product in pool:
         colors = palette_of.get(product["Product Type"])
@@ -312,6 +317,9 @@ def render(text, matched, chosen):
         lines = ['no product match for "%s"; generic directions' % asked]
     lines.append("Named fonts show only if installed (no web font is loaded); "
                  "otherwise the fallback does.")
+    if (any("dark" in terms for terms in read_query(text)[1])
+            and not all(is_dark(colors) for _, colors, _, _ in chosen)):
+        lines.append("Dark was asked, but no dark palette was found for every direction.")
     for no, (product, colors, style, font) in enumerate(chosen, 1):
         parts = font["Category"].split("+")
         lines += ["", "## Direction %d: %s" % (no, style["Style Category"]),

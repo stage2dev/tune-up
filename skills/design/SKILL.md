@@ -71,9 +71,9 @@ Edit `docs/prototype/index.html`: put the key screen (the chosen draft, with mad
 sh "${CLAUDE_PLUGIN_ROOT}/scripts/py" skills/design/scripts/capturar.py docs/prototype/index.html --out <scratchpad>/photos --full-page
 ```
 
-It takes 390 and 1440, light and dark, and prints JSON (`photos`, `failed`). For a running app pass its local URL with `--espera-texto "<text on the screen>"`. A "not photographed" entry is told to the owner with its reason, never skipped in silence.
+It takes 390 and 1440, light and dark, and prints JSON (`photos`, `failed`). For a running app pass its local URL with `--espera-texto "<text on the screen>"`. A "not photographed" entry is told to the owner with its reason, never skipped in silence. A photo entry with a `cut` note (too tall, or sideways scroll) is missing part of the page.
 
-Critique: a new `tune-up:visual` call with the photo paths, the HTML, the design document and `${CLAUDE_PLUGIN_ROOT}/skills/design/references/regras-de-tela.md` (give the full path). Then ONE correction, and photo again.
+Critique: a new `tune-up:visual` call with the photo paths, the HTML, the design document and `${CLAUDE_PLUGIN_ROOT}/skills/design/references/regras-de-tela.md` (give the full path), plus every `cut` note with its width and theme (the photo does not show what was cut). Then ONE correction, and photo again.
 
 Impeccable checker, OPTIONAL: ask once per project ("optional checker, downloads a ~29 MB program from npm, no account, no telemetry") and record the answer in the design document. Yes: `DO_NOT_TRACK=1 IMPECCABLE_OFFLINE=1 npx impeccable@4.13.20 detect <file or URL>`, before the critique; if the FIRST download fails because of OFFLINE, only that time run without it (keep `DO_NOT_TRACK=1`). Exit 0 = clean, 2 = findings, 1 = failed (say so). Findings feed the critique, they are not orders. Never install its plugin or hooks. No node: skip and say so.
 

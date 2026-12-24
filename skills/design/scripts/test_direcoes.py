@@ -69,6 +69,26 @@ class Directions(unittest.TestCase):
         out = run("sistema de clínica odontológica")[1]
         self.assertIn("surface/primary 2.60:1 WARNING below 4.5", out)
 
+    def test_dark_request_gets_dark_surfaces(self):
+        queries = ["salão de beleza escuro", "clínica sem roxo, escura"]
+        queries += [r["Product Type"] + " escuro" for r in self.tables["products"]]
+        for query in queries:
+            for _, colors, style, _ in direcoes.directions(self.tables, query)[1]:
+                self.assertTrue(direcoes.is_dark(colors), (query, style["Style Category"]))
+        self.assertNotIn("no dark palette", run("salão de beleza escuro")[1])
+
+    def test_dark_styles_never_get_a_light_surface(self):
+        dark = {"Dark Mode (OLED)", "Cyberpunk UI", "Retro-Futurism"}
+        for row in self.tables["products"]:
+            for _, colors, style, _ in direcoes.directions(self.tables, row["Product Type"])[1]:
+                if style["Style Category"] in dark:
+                    self.assertTrue(direcoes.is_dark(colors), row["Product Type"])
+
+    def test_no_dark_palette_is_said(self):
+        light = dict(self.tables, colors=[dict(r, Background="#FFFFFF") for r in self.tables["colors"]])
+        matched, chosen = direcoes.directions(light, "salon dark")
+        self.assertIn("no dark palette", direcoes.render("salon dark", matched, chosen))
+
     def test_output_pastes_into_frontmatter(self):
         block = run("salão")[1].split("## Direction 1", 1)[1]
         block = block[block.index("colors:"):block.index("## Direction 2")]

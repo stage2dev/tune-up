@@ -20,6 +20,7 @@ import capturar  # noqa: E402
 PAGE = (b'<!doctype html><meta name=viewport content="width=device-width"><title>demo</title>'
         b'<style>body{background:#fff}@media(prefers-color-scheme:dark){body{background:#000}}'
         b'</style><h1>hello</h1>')
+WIDE = b'<div style="width:700px;height:10px"></div>'
 POSIX = sys.platform != "win32"
 BROWSER = capturar.find_browser() if POSIX else None
 NEEDS_BROWSER = "no Chrome, Edge or Chromium found" if POSIX else "Windows has no debugging pipe here"
@@ -134,7 +135,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.send_header("X-Frame-Options", "DENY")
         self.send_header("Content-Type", "text/html")
         self.end_headers()
-        self.wfile.write(PAGE)
+        self.wfile.write(PAGE + (WIDE if self.path == "/wide" else b""))
 
     def log_message(self, *args):
         pass
@@ -182,6 +183,15 @@ class WithBrowser(Processes):
             data = self.assert_four_photos(run(self.url + "/", "--out", self.out, "--full-page"))
         self.assertEqual({p["height"] for p in data["photos"]}, {50})
         self.assertIn("cut at 50", data["photos"][0]["cut"])
+
+    def test_sideways_overflow_is_noted(self):
+        for extra in ([], ["--full-page"]):
+            data = self.assert_four_photos(run(self.url + "/wide", "--out", self.out, *extra))
+            narrow, wide = data["photos"][:2], data["photos"][2:]
+            for photo in narrow:
+                self.assertRegex(photo.get("cut", ""), r"page is 7\d\d px wide, sideways scroll")
+            for photo in wide:
+                self.assertNotIn("cut", photo)
 
     def test_expected_text_missing(self):
         with mock.patch.object(capturar, "TIMEOUT_S", 4):

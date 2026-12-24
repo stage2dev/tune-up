@@ -231,12 +231,14 @@ class Browser:
                 what = "the page did not finish loading" if text is None else 'text "%s" not on the screen' % text
                 raise NotPhotographed("%s, %s" % (what, where))
 
-            note, extra = None, {}
+            notes, extra = [], {}
+            size = self.call("Page.getLayoutMetrics", session)["cssContentSize"]
+            if size["width"] >= width + 1:
+                notes.append("page is %d px wide, sideways scroll, photo cut at %d" % (size["width"], width))
             if full_page:
-                size = self.call("Page.getLayoutMetrics", session)["cssContentSize"]
                 tall = max(height, int(size["height"] + 0.999))
                 if tall > MAX_HEIGHT:
-                    note = "page is %d px tall, photo cut at %d" % (tall, MAX_HEIGHT)
+                    notes.append("page is %d px tall, photo cut at %d" % (tall, MAX_HEIGHT))
                     tall = MAX_HEIGHT
                 extra = {"captureBeyondViewport": True,
                          "clip": {"x": 0, "y": 0, "width": width, "height": tall, "scale": 1}}
@@ -244,7 +246,7 @@ class Browser:
             png = base64.b64decode(data or "")
             if len(png) < 24 or not png.startswith(b"\x89PNG"):
                 raise NotPhotographed("empty screenshot, " + where)
-            return png, final, title, note
+            return png, final, title, "; ".join(notes)
         finally:
             if self.left() > 0:
                 try:
