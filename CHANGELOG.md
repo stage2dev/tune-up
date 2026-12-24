@@ -2,6 +2,17 @@
 
 Every new rule goes in through `/tune-up:learn`: memory + a change here + a test/eval + a version.
 
+## 2.36.0
+
+Screens are designed and checked inside the Part, and the panel is easier to read.
+
+- A screen item carries the design document (or the app tokens and similar screens) and the screen rules in its work order.
+- Before the final review, a Part photographs the screens it touched and has them critiqued once; only blocking defects get one fix, the rest goes to the later document.
+- `info.design_doc` (config key `design_doc`) points to the design document; `rota --part` answers `front`, the screen files of the Part.
+- `/tune-up:investigate` also answers "how long does it take" questions, and hands a long round to one read-only agent.
+- Panel: it recognizes "need you" and "closed" in Portuguese and English and shows what a Part waits for.
+- Panel: readable texts (contrast), empty screens with a next step, technical notices behind "details".
+
 ## 2.35.1
 
 The design skill runs without extra confirmations.
