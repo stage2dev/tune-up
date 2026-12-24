@@ -5,6 +5,7 @@ Usage:
   capturar.py <html file or URL> --out <folder> [--espera-texto "<text on the screen>"]
               [--full-page] [--allow-remote]
 
+A local host without a scheme (localhost:5173, 127.0.0.1:9/a) is read as http://.
 Always 4 photos: 390x844 (mobile) and 1440x900, each in light and dark.
 stdout is one JSON: {"photos": [...], "failed": [...]}.
 Exit: 0 all 4 taken, 1 something was not photographed, 2 wrong usage.
@@ -18,6 +19,7 @@ import base64
 import ipaddress
 import json
 import os
+import re
 import select
 import shutil
 import signal
@@ -42,6 +44,10 @@ LAUNCH = ("import fcntl,os,sys\n"
           "r,w=[fcntl.fcntl(int(a),fcntl.F_DUPFD,10) for a in sys.argv[1:3]]\n"
           "os.dup2(r,3);os.dup2(w,4);os.close(r);os.close(w)\n"
           "os.execv(sys.argv[3],sys.argv[3:])")
+# "host[:port]" typed without a scheme. Our own rule: what urlsplit takes for a scheme here changes
+# between Python patch versions. The host is localhost or an IP (port optional), or a name with a port.
+NO_SCHEME = re.compile(r"(?:[^/?#\\]*@)?(?:(?:localhost|\d+(?:\.\d+){3}|\[[0-9a-f:.]+\])(?::\d*)?|[\w.-]{2,}:\d+)"
+                       r"(?=[/?#@]|$)", re.I | re.A)
 
 
 class NotPhotographed(Exception):
@@ -95,13 +101,15 @@ def target_url(target, allow_remote):
     """The URL to open; ValueError is wrong usage."""
     if os.path.exists(target):
         return Path(target).resolve().as_uri()
+    if NO_SCHEME.match(target):
+        target = "http://" + target
     scheme = urlsplit(target).scheme
-    if not scheme:
+    if not scheme[:1].isalpha():  # some patch versions take "1.2:x" for a scheme
         raise NotPhotographed("file not found: " + shown(target))
     if scheme not in ("file", "http", "https"):
         raise ValueError("unsupported scheme %r (use a file path, file:, http: or https:)" % scheme)
     if not is_local(target) and (scheme == "file" or not allow_remote):
-        raise ValueError("not a local address (http and https elsewhere need --allow-remote): " + target)
+        raise ValueError("not a local address (http and https elsewhere need --allow-remote): " + shown(target))
     return target
 
 

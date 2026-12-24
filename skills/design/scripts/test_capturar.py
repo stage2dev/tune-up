@@ -63,6 +63,30 @@ class Pure(Base):
                     "http://evil.com\\@127.0.0.1", "about:blank", "http://[bad", ""):
             self.assertFalse(capturar.is_local(url), url)
 
+    def test_host_without_scheme(self):
+        for target in ("localhost", "LocalHost:5173", "localhost:5173/x", "127.0.0.1:9/a?b", "[::1]:80/",
+                       "u:pw@127.0.0.1/x"):
+            self.assertEqual(capturar.target_url(target, False), "http://" + target)
+        for target in ("localhost.evil.com:80/", "127.0.0.1@evil.com", "localhost:80@evil.com", "10.0.0.1"):
+            with self.assertRaisesRegex(ValueError, "not a local address", msg=target):
+                capturar.target_url(target, False)
+            self.assertEqual(capturar.target_url(target, True), "http://" + target)
+        for target in ("ftp://x", "javascript:alert(1)", "data:text/html,x", "chrome://settings"):
+            with self.assertRaisesRegex(ValueError, "unsupported scheme", msg=target):
+                capturar.target_url(target, True)
+        for target in ("index.html", "../x.html", "sub/page.html?a=1", "1.2:x"):
+            with self.assertRaisesRegex(capturar.NotPhotographed, "file not found", msg=target):
+                capturar.target_url(target, True)
+        self.assertTrue(capturar.target_url(self.page, False).startswith("file:"))
+
+    def test_refused_address_has_no_secrets(self):
+        for target in ("http://u:s3cret@evil.com/?t=s3cret", "evil.com:80/?t=s3cret", "u:1234@evil.com:80/#s3cret"):
+            with self.assertRaises(ValueError) as caught:
+                capturar.target_url(target, False)
+            self.assertIn("evil.com", str(caught.exception))
+            self.assertNotIn("s3cret", str(caught.exception))
+            self.assertNotIn("1234", str(caught.exception))
+
     @unittest.skipUnless(POSIX, "Windows stops before reading the target")
     def test_wrong_usage_exits_2(self):
         for target in ("ftp://localhost/x", "javascript:alert(1)", "http://example.com",
