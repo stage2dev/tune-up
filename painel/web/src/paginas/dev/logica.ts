@@ -81,8 +81,32 @@ export function itemTemAchado(i: ItemRevisado): boolean {
   return i.voltas.some((v) => v.critico > 0 || v.alto > 0);
 }
 
-export function parteAberta(p: Parte): boolean {
+export function parteAberta(p: Pick<Parte, 'status'>): boolean {
   return p.status !== 'fechada';
+}
+
+// Ids de Parte em maiuscula: o "e" minusculo e a conjuncao, "E" pode ser Parte.
+const ID = String.raw`[A-Z0-9][A-Z0-9]{0,2}[a-z]?(?:-[A-Za-z0-9]+)*(?![\w-]|\.\d)`;
+const ID_LETRA = `(?=[A-Z])${ID}`;
+const lista = (id: string) => String.raw`${id}(?:(?:\s*,\s*(?:and\s+)?|\s+e\s+|\s+and\s+)${id})*`;
+const RE_IDS = [
+  String.raw`\b(?:[Pp]artes?|[Pp]arts?|PARTE|PART)\s+(${lista(ID)})`,
+  String.raw`(?<![\w.#-])(${lista(ID_LETRA)})\s+(?:[Mm]ergead[ao]s?|[Ff]echad[ao]s?|[Mm]erged|[Cc]losed)\b`,
+  String.raw`^(${lista(ID_LETRA)})\.?$`,
+];
+
+/** Le o pre-requisito contra as Partes da fase. So bloqueia Parte que existe e segue aberta. */
+export function lerPrerequisito(texto: string | null | undefined, partes: Pick<Parte, 'id' | 'status'>[]): { bloqueio?: string; nota?: string } {
+  const limpo = (texto ?? '').replace(/[*`]/g, '').trim();
+  const citados = new Set(
+    RE_IDS.flatMap((re) => [...limpo.matchAll(new RegExp(re, 'g'))].flatMap((m) => m[1].match(new RegExp(ID, 'g')) ?? [])),
+  );
+  if (!citados.size) return /^(?:(?:nenhum|none)\b|[-—–]?$)/i.test(limpo) ? {} : { nota: `Pré-requisito: ${texto}` };
+  const achadas = partes.filter((p) => citados.has(p.id));
+  const abertas = achadas.filter(parteAberta).map((p) => p.id);
+  if (abertas.length === 1) return { bloqueio: `espera a Parte ${abertas[0]}` };
+  if (abertas.length) return { bloqueio: `espera as Partes ${abertas.slice(0, -1).join(', ')} e ${abertas[abertas.length - 1]}` };
+  return { nota: achadas.length === citados.size ? 'confira se a PR entrou' : `Pré-requisito: ${texto}` };
 }
 
 // ---------------------------------------------------------------- execucoes

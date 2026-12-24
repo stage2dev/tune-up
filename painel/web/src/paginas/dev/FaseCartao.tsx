@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import { Cartao, Selo } from '../../componentes';
 import type { Acao, Execucao } from '../../api/tipos';
 import { BotaoRodarParte } from './BotaoRodarParte';
-import { contarPartes, itemTemAchado, parteAberta, SELO_PARTE, textoVolta } from './logica';
+import { contarPartes, itemTemAchado, lerPrerequisito, parteAberta, SELO_PARTE, textoVolta } from './logica';
 import type { Fase, Parte } from './tipos';
 
 function PR({ pr }: { pr: NonNullable<Parte['pr']> }) {
@@ -39,7 +39,7 @@ function LinhaParte({ fase, parte, acao, execucao }: { fase: Fase; parte: Parte;
             Ver execução
           </Link>
         )}
-        {parteAberta(parte) && <BotaoRodarParte fase={fase.numero} parte={parte.id} acao={acao} />}
+        {parteAberta(parte) && <BotaoRodarParte fase={fase.numero} parte={parte.id} acao={acao} {...lerPrerequisito(parte.prerequisito, fase.partes)} />}
       </div>
       {parte.pr && <PR pr={parte.pr} />}
       {achados.length > 0 && (

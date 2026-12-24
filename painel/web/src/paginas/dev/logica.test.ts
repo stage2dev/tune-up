@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ErroApi, esquecerSessao } from '../../api/cliente';
 import type { Execucao } from '../../api/tipos';
 import {
-  agrupar, casaBusca, estadoEmPalavras, estaNoFim, formatarDuracao, iniciar, juntarPrecisa, lerEstado, ordenarFases,
+  agrupar, casaBusca, estadoEmPalavras, estaNoFim, formatarDuracao, iniciar, juntarPrecisa, lerEstado, lerPrerequisito, ordenarFases,
   moduloDaExecucao, pedidoRodarParte, textoVolta, traduzirErroInicio, ultimoSinal,
 } from './logica';
 import type { Fase } from './tipos';
@@ -39,6 +39,33 @@ describe('fases', () => {
     expect(textoVolta({ volta: 1, critico: 0, alto: 1 })).toBe('Volta 1: 1 alto');
     expect(textoVolta({ volta: null, critico: 2, alto: 1 })).toBe('Revisão: 2 críticos e 1 alto');
     expect(textoVolta({ volta: 2, critico: 0, alto: 0 })).toBe('Volta 2: sem achado');
+  });
+});
+
+describe('pre-requisito da Parte', () => {
+  const partes = (fechadas: string) => [...'ABCDEF'].map((id) => ({ id, status: fechadas.includes(id) ? ('fechada' as const) : ('pendente' as const) }));
+  const confira = { nota: 'confira se a PR entrou' };
+  const celulas: [string, object, object][] = [
+    ['nenhum; Bruno presente', {}, {}],
+    ['nenhum', {}, {}],
+    ['B e C mergeadas (não precisa instalar)', confira, confira],
+    ['B, C e F mergeadas e plugin 2.35.1 instalado', { bloqueio: 'espera a Parte F' }, confira],
+    ['Parts B, C and F merged and plugin 2.35.1 installed', { bloqueio: 'espera a Parte F' }, confira],
+    ['B and F closed', { bloqueio: 'espera a Parte F' }, confira],
+    ['**Parte F**', { bloqueio: 'espera a Parte F' }, confira],
+  ];
+  it.each(celulas)('%s', (texto, comFAberta, comFFechada) => {
+    expect(lerPrerequisito(texto, partes('ABC'))).toEqual(comFAberta);
+    expect(lerPrerequisito(texto, partes('ABCF'))).toEqual(comFFechada);
+  });
+  it('plural, id de fora, texto ilegivel e campo ausente', () => {
+    expect(lerPrerequisito('A, D e E', partes(''))).toEqual({ bloqueio: 'espera as Partes A, D e E' });
+    expect(lerPrerequisito('A e B mergeadas', partes(''))).toEqual({ bloqueio: 'espera as Partes A e B' });
+    expect(lerPrerequisito('Parte Z', partes(''))).toEqual({ nota: 'Pré-requisito: Parte Z' });
+    expect(lerPrerequisito('PR #49 mergeada', partes(''))).toEqual({ nota: 'Pré-requisito: PR #49 mergeada' });
+    expect(lerPrerequisito('part of the plan, in part because', partes(''))).toEqual({ nota: 'Pré-requisito: part of the plan, in part because' });
+    expect(lerPrerequisito(null, partes(''))).toEqual({});
+    expect(lerPrerequisito(undefined, partes(''))).toEqual({});
   });
 });
 

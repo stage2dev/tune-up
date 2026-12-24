@@ -5,6 +5,8 @@ Python 3.9, só biblioteca padrão.
 """
 import re
 
+from marcadores import MARCAS_FECHADA, MARCAS_PRECISO, abre_clausula, limpar_pedido, tem_marcador
+
 NOMES_PADRAO = {
     "goal": "GOAL.md",
     "progress": "PROGRESS.md",
@@ -13,9 +15,6 @@ NOMES_PADRAO = {
     "part_closed": "Parte {X} fechada",
     "open_questions": "OPEN QUESTIONS",
 }
-# Variação antiga do marcador com o nome da pessoa ("PRECISO DO <NOME>:"), vista em fases reais.
-RE_PRECISO_DE_ALGUEM = re.compile(r"PRECISO D[OA] [A-ZÀ-Ý]{2,30}:")
-
 RE_CODIGO = re.compile(r"`[^`]*`|\"[^\"\n]*\"|“[^”\n]*”")
 
 
@@ -78,9 +77,10 @@ def regex_fechada(modelo):
 
 
 def achar_parte(texto, ids):
-    """Id de Parte citado como 'Parte X' em `texto` (o mais longo que casar)."""
+    """Id de Parte citado como 'Parte X' ou 'Part X' em `texto` (o mais longo que casar)."""
     for pid in sorted(ids, key=len, reverse=True):
-        if re.search(r"\bParte\s+" + re.escape(pid) + r"(?![A-Za-z0-9-])", texto, re.I):
+        alvo = re.escape(pid)  # depois de 'Part' o id exige a caixa exata ('part a user' é prosa)
+        if re.search(r"\b(?:(?i:parte\s+%s)|(?i:part)\s+%s)(?![A-Za-z0-9-])" % (alvo, alvo), texto):
             return pid
     return None
 
@@ -137,12 +137,14 @@ def partes_do_goal(texto):
 
 
 def partes_de_titulos(texto):
-    """Plano B: títulos '### Parte X — ...'."""
+    """Plano B: títulos '### Parte X — ...' ou '### Part X — ...'."""
     out = []
     for titulo, _n, _l in secoes(texto or ""):
-        m = re.match(r"^Parte\s+([A-Za-z0-9]+(?:-[A-Za-z0-9]+)*)\b", titulo, re.I)
-        if m and m.group(1) not in [p["id"] for p in out]:
-            out.append({"id": m.group(1), "itens_plano": None, "prerequisito": None, "comando_plano": None})
+        m = re.match(r"^(Parte?)\s+([A-Za-z0-9]+(?:-[A-Za-z0-9]+)*)\b", titulo, re.I)
+        if not m or (m.group(1).lower() == "part" and not RE_ID_PARTE.match(m.group(2))):
+            continue  # 'Part of the plan' não é Parte
+        if m.group(2) not in [p["id"] for p in out]:
+            out.append({"id": m.group(2), "itens_plano": None, "prerequisito": None, "comando_plano": None})
     return out
 
 
@@ -156,7 +158,7 @@ def titulo_goal(texto):
 # ---------------------------------------------------------------- PROGRESS
 
 RE_BULLET_NEGRITO = re.compile(r"^\s*[-*]\s+\*\*(.+?)\*\*")
-RE_BULLET_FECHADA = re.compile(r"^\s*[-*]\s+\*\*\s*([A-Za-z0-9]+(?:-[A-Za-z0-9]+)*)\s+[—–-]+\s+FECHADA", re.I)
+RE_BULLET_FECHADA = re.compile(r"^\s*[-*]\s+\*\*\s*([A-Za-z0-9]+(?:-[A-Za-z0-9]+)*)\s+[—–-]+\s+(?:FECHADA|CLOSED)\b", re.I)
 RE_ITEM = re.compile(r"^[A-Z][A-Za-z]?\d*(?:[.\-]?\d+[A-Za-z0-9]*)$")
 # Contagem 'ALTO 1' / 'ALTO 2→1→0'. O lookahead evita rótulo de achado ('HIGH 1 playbook').
 RE_ACHADO = re.compile(r"\b(CR[IÍ]TICO|CRITICAL|ALTO|HIGH)\b\s*:?\s*(\d+(?:\s*(?:→|->)\s*\d+)*)"
@@ -171,8 +173,6 @@ RE_ITEM_LIVRE = re.compile(r"^[A-Z][A-Za-z]?\.?\d+[A-Za-z0-9]*(?:[.\-][A-Za-z0-9
 RE_SUB_BULLET_ITEM = re.compile(r"^\s*[-*]\s+([A-Z][A-Za-z0-9.\-]*\d[A-Za-z0-9.\-]*)\s+[—–]\s+")
 RE_VOLTA = re.compile(r"\bvolta\s+(\d+)", re.I)
 RE_VOLTA_CURTA = re.compile(r"\bv(\d+)\b")
-# Marcador citado como regra do /goal ("OR you wrote PRECISO DE VOCÊ:") não é pedido real.
-RE_ANTES_MARCADOR = re.compile(r"(?:wrote|escreveu|escreva|escrever|or|ou)\s*$", re.I)
 RE_PR = re.compile(r"(?:PR\s*\[?#|pull/)(\d+)", re.I)
 
 
@@ -267,44 +267,17 @@ def _itens_de_tabelas(texto, res, ids, parte_por_linha):
             _registrar_item(res, token, pid, "", cel[col], n)
 
 
-# Antes do marcador 'Parte X fechada' só vale começo de linha/título, bullet, número de lista
-# ou fim de oração ('data —', '.', ':', ';', '('). 'só com a', 'depois da', 'quando', 'até' ficam fora.
-RE_PREFIXO_LISTA = re.compile(r"^\s*(?:[-*+]|\d+[.)])?\s*$")
-RE_FIM_DE_ORACAO = re.compile(r"(?:[.:;—–(]|\s-)$")
-RE_CONDICAO = re.compile(r"\b(?:com|da|de|do|a|quando|at[eé]|ap[oó]s|antes|sem|se|que)$", re.I)
-
-
-def _abre_clausula(prefixo):
-    p = re.sub(r"[\s*_#>~]+$", "", prefixo)
-    if RE_PREFIXO_LISTA.match(p):
-        return True
-    if RE_CONDICAO.search(p):
-        return False
-    return bool(RE_FIM_DE_ORACAO.search(p))
-
-
-def _tem_marcador(limpa, marcadores):
-    baixo = limpa.lower()
-    for mk in marcadores:
-        i = baixo.find(mk)
-        while i >= 0:
-            if not RE_ANTES_MARCADOR.search(baixo[max(0, i - 16):i]):
-                return True
-            i = baixo.find(mk, i + 1)
-    for m in RE_PRECISO_DE_ALGUEM.finditer(limpa):
-        if not RE_ANTES_MARCADOR.search(baixo[max(0, m.start() - 16):m.start()]):
-            return True
-    return False
-
-
 def analisar_progress(texto, ids, nomes):
     """Marcadores de Parte fechada, 'preciso de você', itens com achados e perguntas abertas."""
     res = {"fechadas": {}, "precisa": [], "itens": {}, "perguntas": [], "ids_vistos": [], "prs_citadas": {},
            "tem_alto_no_texto": False}
     if not texto:
         return res
-    re_fech = regex_fechada(nomes.get("part_closed"))
-    marcadores = [m.lower() for m in [nomes.get("need_you") or NOMES_PADRAO["need_you"]]]
+    # o nome do perfil continua valendo; os de fábrica (pt e en) valem em qualquer projeto
+    modelos = dict.fromkeys((nomes.get("part_closed") or NOMES_PADRAO["part_closed"],) + MARCAS_FECHADA)
+    res_fech = [regex_fechada(x) for x in modelos]
+    marcadores = list(dict.fromkeys(
+        m.lower() for m in (nomes.get("need_you") or NOMES_PADRAO["need_you"],) + MARCAS_PRECISO))
     titulo_q = (nomes.get("open_questions") or NOMES_PADRAO["open_questions"]).lower()
     por_minusculo = {x.lower(): x for x in ids}
     parte_por_linha = {}
@@ -318,10 +291,12 @@ def analisar_progress(texto, ids, nomes):
         for n, linha in todas:
             limpa = sem_citacao(linha)
             # 1) Parte fechada (fora de `código` e "aspas")
-            for m in re_fech.finditer(limpa):
-                if not _abre_clausula(limpa[:m.start()]):
+            for m in (m for r in res_fech for m in r.finditer(limpa)):
+                if not abre_clausula(limpa[:m.start()]):
                     continue  # 'só com a Parte X fechada' é condição, não fato
                 pid = m.group(1)
+                if pid.lower() not in por_minusculo and not RE_ID_PARTE.match(pid):
+                    continue  # 'Part was closed' é prosa
                 if ids:
                     if pid.lower() not in por_minusculo:
                         if pid not in res["ids_vistos"]:
@@ -333,13 +308,14 @@ def analisar_progress(texto, ids, nomes):
             if m and (not ids or m.group(1) in ids):
                 _marcar_fechada(res, m.group(1), n, linha)
             # 2) Preciso de você
-            if _tem_marcador(limpa, marcadores):
+            if tem_marcador(limpa, marcadores):
                 pid = achar_parte(limpa, ids) if ids else None
-                texto_m = linha.strip()
+                pedido = [linha.strip()]
                 if n == n_titulo:  # marcador é o título: o pedido está nas linhas de baixo
-                    corpo = [x.strip() for _k, x in linhas if x.strip()][:3]
-                    texto_m = " · ".join([texto_m] + corpo)
-                res["precisa"].append({"parte": pid or parte_secao, "linha": n, "texto": texto_m[:400]})
+                    pedido += [x.strip() for _k, x in linhas if x.strip()][:3]
+                pid = pid or parte_secao
+                texto_m = limpar_pedido(pedido, pid, marcadores)
+                res["precisa"].append({"parte": pid, "linha": n, "texto": texto_m[:400]})
             # 3) Perguntas abertas
             if eh_perguntas and re.match(r"^\s*[-*]\s+\S", linha):
                 baixo = linha.lower()

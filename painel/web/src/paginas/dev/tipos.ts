@@ -26,6 +26,8 @@ export interface ItemRevisado {
 export interface Parte {
   id: string;
   itens_plano: string | null;
+  /** Celula "Pre-requisito" do plano; servidor antigo nao manda. */
+  prerequisito?: string | null;
   status: StatusParte;
   origem: string;
   parcial: boolean;
