@@ -220,6 +220,18 @@ class ThemeTests(unittest.TestCase):
         self.assertIn("--comp-button-primary-background-color: var(--color-primary);", css)
         self.assertEqual(css.count("--comp-button-primary-background-color"), 1)
 
+    def test_reference_in_dark_means_the_light_value(self):
+        # a var() here would point at itself (or swap partners): a CSS cycle
+        css, warnings = self.css(with_dark(DARK.replace('"#aabbff"', '"{colors.primary}"')
+                                           .replace('"#101010"', '"{colors.text}"')
+                                           .replace('"#eeeeee"', '"{colors.surface}"')))
+        dark = css.split("@media (prefers-color-scheme: dark)")[1]
+        self.assertIn("--color-primary: #112233;", dark)
+        self.assertIn("--color-surface: #111111;", dark)
+        self.assertIn("--color-text: #ffffff;", dark)
+        self.assertNotIn("var(--color-", dark)
+        self.assertEqual([w for w in warnings if "text on surface" in w], [])
+
     def test_low_contrast_warns_and_exits_zero(self):
         for text, theme in ((SAMPLE.replace('text: "#111111"', 'text: "#eeeeee"'), "colors"),
                             (with_dark(DARK.replace("#eeeeee", "#222222")), "colors_dark")):

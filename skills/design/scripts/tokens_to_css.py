@@ -18,7 +18,8 @@ Variable names:
   components.X.backgroundColor -> --comp-X-background-color
   any other top-level group -> --<group>-<path>
   colors_dark.X (optional)  -> --color-X inside the dark theme blocks; must
-                               have primary, secondary, surface, text, error
+                               have primary, secondary, surface, text, error;
+                               a {reference} there means the light value
 Contrast (WCAG) of text/surface and surface/primary below 4.5 is a warning.
 References resolve to var(--name) of the referenced token.
 
@@ -140,6 +141,16 @@ def resolve(value, flat):
     return REF.sub(sub, value)
 
 
+def literal(value, flat, seen=()):
+    """Replace references by the values they point at (cycles stay as is)."""
+    def sub(m):
+        path = m.group(1)
+        if path not in flat or path in seen:
+            return m.group(0)  # resolve() reports broken ones
+        return literal(flat[path], flat, seen + (path,))
+    return REF.sub(sub, value)
+
+
 def to_variables(tree):
     """Return ordered list of (css variable, css value)."""
     flat = flatten({k: v for k, v in tree.items() if k != "colors_dark"})
@@ -206,6 +217,8 @@ def theme_css(tree):
     if missing:
         raise TokenError("colors_dark is missing: " + ", ".join(missing))
     flat = flatten({k: v for k, v in tree.items() if k != "colors_dark"})
+    # a var() would read the dark value on the same element and can form a cycle
+    dark = {n: literal(v, flat) for n, v in dark.items()}
     over = [("color-scheme", "dark")]
     over += [(var_name("colors." + n), resolve(v, flat)) for n, v in dark.items()]
     for n in light:
