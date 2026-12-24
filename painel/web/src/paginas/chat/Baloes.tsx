@@ -4,7 +4,7 @@ import { useCallback, useLayoutEffect, useRef, useState, type ReactNode } from '
 import { AlertTriangle, ArrowDown, ChevronRight, Wrench } from 'lucide-react';
 import type { EventoExecucao } from '../../api/tipos';
 import { estaNoFim, horaDoEvento } from '../dev/logica';
-import { descreverEvento, pedacosDoTexto, ultimaAcao, type ItemConversa } from './logica';
+import { descreverEvento, pedacosDoTexto, type ItemConversa } from './logica';
 
 function TextoFala({ texto }: { texto: string }) {
   return (
@@ -34,7 +34,7 @@ function Balao({ dono, quem, ts, erro, children }: { dono: boolean; quem: string
         }`}
         style={erro ? { boxShadow: 'inset 0 0 0 1px color-mix(in srgb, var(--color-error) 50%, transparent)' } : undefined}
       >
-        <span className={`text-[11px] ${dono ? 'opacity-80' : 'text-[var(--color-text-tertiary)]'}`}>
+        <span className={`text-xs ${dono ? 'opacity-80' : 'text-[var(--color-text-tertiary)]'}`}>
           {quem}
           {hora && ` · ${hora}`}
         </span>
@@ -69,7 +69,6 @@ function Atividade({ eventos, erros, ativa }: { eventos: EventoExecucao[]; erros
             {erros} com erro
           </span>
         )}
-        <span className="min-w-0 truncate text-[var(--color-text-tertiary)]">· {ultimaAcao(eventos)}</span>
       </summary>
       <ul className="mt-1 grid gap-1 rounded-md border border-[var(--color-border)] p-2">
         {eventos.map((ev) => (
@@ -133,7 +132,7 @@ export function Baloes({ itens, trabalhando, rodape }: Props) {
             <Balao key={it.chave} dono={it.tipo === 'dono'} quem={it.tipo === 'dono' ? 'Você' : 'Claude'} ts={it.ts} erro={it.tipo === 'claude' && it.erro}>
               <TextoFala texto={it.texto} />
               {it.tipo === 'dono' && it.habilidades && (
-                <span className="text-[11px] opacity-80 break-words [overflow-wrap:anywhere]">com: {it.habilidades.join(', ')}</span>
+                <span className="text-xs opacity-80 break-words [overflow-wrap:anywhere]">com: {it.habilidades.join(', ')}</span>
               )}
             </Balao>
           ),

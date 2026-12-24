@@ -10,7 +10,7 @@ import { sessaoAtiva } from './logica';
 import { VisaoAgentes } from './VisaoAgentes';
 import './agentes.css';
 
-const SUBTITULO = 'Cada instância do Claude neste projeto e os agentes que ela abriu, com modelo e esforço. Atualiza a cada 2 s.';
+const SUBTITULO = 'O que o Claude está fazendo neste projeto agora, e os ajudantes que ele chamou. A tela se atualiza sozinha.';
 
 function Filtro({ todos, aoTrocar }: { todos: boolean; aoTrocar: (t: boolean) => void }) {
   const opcao = (valor: boolean, texto: string) => (

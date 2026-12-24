@@ -30,15 +30,31 @@ describe('estadoCaixa', () => {
     expect(c).toMatchObject({ modo: 'interromper', botao: 'Interromper e enviar', interromper: true });
     expect(c.dica).toMatch(/para o que está fazendo/);
   });
+  it('so o terminal responde: manda usar o botao, nunca esperar terminar', () => {
+    for (const pode_interromper of [false, undefined]) {
+      const c = estadoCaixa({ estado: 'precisa_de_voce', pode_responder: false, pode_interromper, motivo_fechada: 'regras' }, true);
+      expect(c).toMatchObject({ habilitada: false, botao: null });
+      expect(c.dica).toContain('Abrir no terminal');
+    }
+  });
   it('precisa_de_voce sem pode_responder, com pode_interromper: envia interrompendo', () => {
     const c = estadoCaixa({ estado: 'precisa_de_voce', pode_responder: false, pode_interromper: true }, true);
     expect(c).toMatchObject({ modo: 'esperando', botao: 'Enviar', interromper: true, habilitada: true });
     expect(c.dica).toBe('O Claude está esperando uma resposta sua. Escreva aqui embaixo.');
   });
-  it('ativa sem pode_interromper: comecando, desabilitada', () => {
+  it('comecando so quando a sessao ainda nao apareceu', () => {
     for (const estado of ['rodando', 'precisa_de_voce'] as const) {
-      expect(estadoCaixa({ estado, pode_responder: false, pode_interromper: false }, false)).toMatchObject({ modo: 'comecando', habilitada: false, placeholder: 'começando…' });
+      expect(estadoCaixa({ estado, pode_responder: false, pode_interromper: false, motivo_fechada: 'sem_sessao' }, false)).toMatchObject({ modo: 'comecando', habilitada: false, placeholder: 'começando…' });
     }
+  });
+  it('fechada por outro motivo, desconhecido ou sem o campo: frase simples, nunca comecando', () => {
+    for (const motivo_fechada of ['regras', 'sandbox', 'sem_lista', 'novo_codigo', undefined]) {
+      const c = estadoCaixa({ estado: 'rodando', pode_responder: false, pode_interromper: false, motivo_fechada }, false);
+      expect(c).toMatchObject({ modo: 'bloqueada', habilitada: false, botao: null });
+      expect(c.dica).toBeTruthy();
+      expect(c.placeholder).not.toBe('começando…');
+    }
+    expect(estadoCaixa({ estado: 'terminou', pode_responder: false, motivo_fechada: 'regras' }, true).dica).toMatch(/regras das telas/);
   });
   it('servidor antigo (sem os campos): ocupado, nunca comecando', () => {
     expect(estadoCaixa({ estado: 'rodando' }, false).modo).toBe('ocupado');

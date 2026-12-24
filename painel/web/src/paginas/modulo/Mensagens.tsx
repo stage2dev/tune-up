@@ -7,7 +7,7 @@ import { lerMidia, MidiaDaMensagem, Transcricao } from './MidiaMensagem';
 
 const QUEM = { contato: 'Contato', eu: 'Você', ia: 'IA' } as const;
 const ESTADO: Record<string, string> = { pendente: 'Enviando…', enviado: 'Enviado', falhou: 'Falhou', incerto: 'Não sei se chegou', negado: 'Não permitido' };
-const COR_ESTADO: Record<string, string> = { falhou: 'var(--color-error)', negado: 'var(--color-error)', incerto: 'var(--color-attention)' };
+const COR_ESTADO: Record<string, string> = { falhou: 'var(--color-error)', negado: 'var(--color-error)', incerto: 'var(--color-attention-text)' };
 const ICONE = { audio: Mic, imagem: Image, documento: FileText, outro: Paperclip } as const;
 
 function Etiqueta({ tipo, rotulo }: { tipo: string; rotulo: string }) {
@@ -38,7 +38,7 @@ function Balao({ m, moduloId }: { m: Record<string, unknown>; moduloId?: string 
   return (
     <div className={`flex ${de === 'contato' ? 'justify-start' : 'justify-end'}`}>
       <div className={`max-w-[85%] min-w-0 rounded-2xl px-3 py-2 text-sm grid gap-1 ${cor}`}>
-        {de !== 'contato' && <span className={`text-[11px] ${suave}`}>{QUEM[de]}</span>}
+        {de !== 'contato' && <span className={`text-xs ${suave}`}>{QUEM[de]}</span>}
         {midia && moduloId ? (
           <MidiaDaMensagem m={midia} moduloId={moduloId} />
         ) : (
@@ -47,7 +47,7 @@ function Balao({ m, moduloId }: { m: Record<string, unknown>; moduloId?: string 
         {transcricao && <Transcricao texto={transcricao} />}
         {texto && <p className="whitespace-pre-wrap break-words [overflow-wrap:anywhere]">{texto}</p>}
         {textoOuNada(m.nota) && <span className={`text-xs break-words ${suave}`}>{textoOuNada(m.nota)}</span>}
-        <span className={`flex justify-end gap-1.5 text-[11px] ${suave}`}>
+        <span className={`flex justify-end gap-1.5 text-xs ${suave}`}>
           {estado in ESTADO && <span style={COR_ESTADO[estado] ? { color: COR_ESTADO[estado] } : undefined}>{ESTADO[estado]}</span>}
           {hora && <span className="tabular-nums">{hora}</span>}
         </span>
@@ -62,7 +62,7 @@ export function Mensagens({ mensagens, moduloId }: { mensagens: Record<string, u
       {fioComDias(mensagens).map((it) =>
         'dia' in it ? (
           <div key={it.chave} role="separator" className="flex justify-center my-1">
-            <span className="rounded-full bg-[var(--color-bg-secondary)] px-2.5 py-0.5 text-[11px] text-[var(--color-text-secondary)]">{it.dia}</span>
+            <span className="rounded-full bg-[var(--color-bg-secondary)] px-2.5 py-0.5 text-xs text-[var(--color-text-secondary)]">{it.dia}</span>
           </div>
         ) : (
           <Balao key={it.chave} m={it.mensagem} moduloId={moduloId} />

@@ -1,6 +1,6 @@
 // Centro da tela sem conversa escolhida: saudacao, caixa e nivel. Ao enviar, nao sai da tela:
 // o balao do pedido aparece com "comecando…" e a URL vira /conversa/<id> (replace).
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { Send } from 'lucide-react';
@@ -33,7 +33,7 @@ function gravarNivel(id: string): void {
   }
 }
 
-export function NovaConversa({ niveis, skills }: { niveis: Acao[]; skills: SkillsDoPedido }) {
+export function NovaConversa({ niveis, skills, abaixo }: { niveis: Acao[]; skills: SkillsDoPedido; abaixo?: ReactNode }) {
   const lista = useHabilidades();
   const modelos = useModelos();
   const execucoes = useExecucoes();
@@ -133,6 +133,7 @@ export function NovaConversa({ niveis, skills }: { niveis: Acao[]; skills: Skill
           </div>
         )}
         <p className="text-xs text-[var(--color-text-tertiary)]">Enter envia. Shift + Enter pula linha.</p>
+        {abaixo}
       </div>
       <Dialogo aberto={confirmar} titulo={`${nivel.titulo}: pode começar?`} textoConfirmar="Começar" aoFechar={() => setConfirmar(false)} aoConfirmar={mandar}>
         <p>{FRASE_CONFIRMAR[nivel.risco] ?? FRASE_CONFIRMAR.codigo}</p>

@@ -1,6 +1,7 @@
 // Funcoes puras das telas de desenvolvimento (sem React), testadas em logica.test.ts.
 import { apiPost, ErroApi } from '../../api/cliente';
 import type { Execucao, EventoExecucao, ResumoModulo } from '../../api/tipos';
+import { comecoDoPedido, grupoDe, GRUPO_CHAT } from '../chat/logica';
 import type { Estado, Fase, ItemRevisado, Parte, Pendencia, StatusParte } from './tipos';
 
 // ---------------------------------------------------------------- estado
@@ -62,6 +63,9 @@ export function agrupar(fases: Fase[], busca: string): Grupos {
   return g;
 }
 
+/** Plano escrito em ingles: "Phase 001" / "Part A" aparecem como "Fase" / "Parte"; o resto do texto fica igual. */
+export const tituloEmPortugues = (t: string): string => t.replace(/^Phase(?=\s+\d)/, 'Fase').replace(/^Part(?=\s+[A-Z0-9]\b)/, 'Parte');
+
 export const SELO_PARTE: Record<StatusParte, { rotulo: string; tom: 'ok' | 'atencao' | 'destaque' | 'neutro' }> = {
   fechada: { rotulo: 'Fechada', tom: 'ok' },
   precisa_de_voce: { rotulo: 'Precisa de você', tom: 'atencao' },
@@ -81,8 +85,56 @@ export function itemTemAchado(i: ItemRevisado): boolean {
   return i.voltas.some((v) => v.critico > 0 || v.alto > 0);
 }
 
-export function parteAberta(p: Parte): boolean {
+export function parteAberta(p: Pick<Parte, 'status'>): boolean {
   return p.status !== 'fechada';
+}
+
+// Ids de Parte em maiuscula: o "e" minusculo e a conjuncao, "E" pode ser Parte.
+const ID = String.raw`[A-Z0-9][A-Z0-9]{0,2}[a-z]?(?:-[A-Za-z0-9]+)*(?![\w-]|\.\d)`;
+const ID_LETRA = `(?=[A-Z])${ID}`;
+const lista = (id: string) => String.raw`${id}(?:(?:\s*,\s*(?:and\s+)?|\s+e\s+|\s+and\s+)${id})*`;
+const PARTE = String.raw`(?:[Pp]artes?|[Pp]arts?|PARTE|PART)\s+`;
+const FASE = String.raw`(?:[Ff]ases?|[Pp]hases?|FASE|PHASE)\s+`;
+const RE_IDS = [
+  String.raw`\b${PARTE}(${lista(ID)})`,
+  String.raw`(?<![\w.#-])(${lista(ID_LETRA)})\s+(?:[Mm]ergead[ao]s?|[Ff]echad[ao]s?|[Mm]erged|[Cc]losed)\b`,
+  String.raw`^(${lista(ID_LETRA)})\.?$`,
+];
+// Parte com a fase dita: "Fase 204 E", "177 Parte D1", "Parte B da 197", "Part B of phase 197".
+const RE_COM_FASE = [
+  String.raw`(?<![\w.#/-])(?:${FASE})?(\d+)(?:\s*[:,(]?\s*${PARTE}${lista(ID)}|:?\s+${lista(ID_LETRA)})`,
+  String.raw`(?:\b${PARTE}${lista(ID)}|(?<![\w.#-])${lista(ID_LETRA)})\s+(?:(?:da|of)\s+(?:${FASE})?|\(?${FASE})(\d+)`,
+].join('|');
+// Mencao que nao e espera: entre parenteses, ou "em paralelo com", "antes da", "independe da" ate o fim da frase.
+const RE_NAO_ESPERA = /\([^()]*\)|\b(?:paralel|parallel|junto com|independ|antes d|before\s|n[ãa]o depende|not depend)[^;,.]*/gi;
+
+const RE_SO_FEITAS = new RegExp(String.raw`^(?:${PARTE})?${lista(ID)}(?:\s+(?:[Mm]ergead[ao]s?|[Ff]echad[ao]s?|[Mm]erged|[Cc]losed))?\.?$`);
+
+/** Le o pre-requisito contra as Partes da fase. So bloqueia outra Parte que existe na fase e segue aberta. */
+export function lerPrerequisito(
+  texto: string | null | undefined,
+  partes: Pick<Parte, 'id' | 'status'>[],
+  propria?: string,
+  fase?: string,
+): { bloqueio?: string; nota?: string } {
+  const limpo = (texto ?? '').replace(/[*`]/g, '').trim();
+  if (/^(?:nenhuma?\b|none\b|[-—–]?$)/i.test(limpo)) return {};
+  const destaFase = limpo.replace(new RegExp(RE_COM_FASE, 'g'), (trecho, n1?: string, n2?: string) =>
+    Number(n1 ?? n2) === Number(fase) ? trecho : ' ',
+  );
+  const espera = destaFase.replace(RE_NAO_ESPERA, ' ');
+  const citados = new Set(
+    RE_IDS.flatMap((re) => [...espera.matchAll(new RegExp(re, 'g'))].flatMap((m) => m[1].match(new RegExp(ID, 'g')) ?? [])),
+  );
+  if (propria) citados.delete(propria);
+  const achadas = partes.filter((p) => citados.has(p.id));
+  const abertas = achadas.filter(parteAberta).map((p) => p.id);
+  if (abertas.length === 1) return { bloqueio: `espera a Parte ${abertas[0]}` };
+  if (abertas.length) return { bloqueio: `espera as Partes ${abertas.slice(0, -1).join(', ')} e ${abertas[abertas.length - 1]}` };
+  const tudoLido = citados.size > 0 && achadas.length === citados.size && destaFase === limpo;
+  if (!tudoLido) return { nota: `Pré-requisito: ${tituloEmPortugues(texto ?? '')}` };
+  // alem de "ids + mergeadas/fechadas" ha mais coisa (antes, depois, A+B, parenteses): mostra a celula junto
+  return { nota: RE_SO_FEITAS.test(limpo) ? 'confira se a PR entrou' : `confira se a PR entrou · Pré-requisito: ${tituloEmPortugues(texto ?? '')}` };
 }
 
 // ---------------------------------------------------------------- execucoes
@@ -138,25 +190,44 @@ export interface ItemPrecisa {
   para?: string; // rota interna
 }
 
+/** A caixa da conversa aceita mesmo uma resposta (permissao presa no terminal nao conta: escrever cancela). */
+export const respondeNaTela = (e: Execucao): boolean =>
+  grupoDe(e) === GRUPO_CHAT && !!(e.pode_responder || (e.pode_interromper && !e.espera_terminal));
+
 export function juntarPrecisa(pendencias: Pendencia[], execucoes: Execucao[]): ItemPrecisa[] {
+  // a execucao de "Rodar Parte" e o marcador do plano da mesma Parte sao uma decisao so
+  const juntadas = new Set<Pendencia>();
   const deExec: ItemPrecisa[] = execucoes
     .filter((e) => e.estado === 'precisa_de_voce')
-    .map((e) => ({
-      chave: `exec-${e.id}`,
-      origem: 'execucao',
-      titulo: e.titulo,
-      texto: 'A sessão do Claude está esperando uma resposta sua no terminal.',
-      para: `/execucoes/${e.id}`,
+    .map((e) => {
+      const doPlano = pendencias.filter((p) => !juntadas.has(p) && !!e.parte && e.parte === p.parte && Number(e.fase) === Number(p.fase));
+      doPlano.forEach((p) => juntadas.add(p));
+      const onde = respondeNaTela(e) ? '' : ' no terminal';
+      return {
+        chave: `exec-${e.id}`,
+        origem: 'execucao',
+        titulo: doPlano.length
+          ? `Fase ${e.fase} · Parte ${e.parte} · espera por você`
+          : (grupoDe(e) === GRUPO_CHAT && comecoDoPedido(e.params?.pedido)) || e.titulo,
+        texto: doPlano.length
+          ? `${doPlano.map((p) => p.texto).join(' ')}${onde && ' Responda no terminal.'}`
+          : `A sessão do Claude está esperando uma resposta sua${onde}.`,
+        para: `/execucoes/${e.id}`,
+      };
+    });
+  const deEstado: ItemPrecisa[] = pendencias
+    .filter((p) => !juntadas.has(p))
+    .map((p, i) => ({
+      chave: `est-${p.fase}-${p.parte ?? ''}-${i}`,
+      origem: 'estado',
+      titulo: `Fase ${p.fase}${p.parte ? ` · Parte ${p.parte}` : ''} · ${p.tipo === 'pergunta' ? 'pergunta aberta' : 'espera por você'}`,
+      texto: p.texto,
+      para: p.parte ? `/fases#${ancoraDaParte(p.fase, p.parte)}` : '/fases',
     }));
-  const deEstado: ItemPrecisa[] = pendencias.map((p, i) => ({
-    chave: `est-${p.fase}-${p.parte ?? ''}-${i}`,
-    origem: 'estado',
-    titulo: `Fase ${p.fase}${p.parte ? ` · Parte ${p.parte}` : ''} · ${p.tipo === 'pergunta' ? 'pergunta aberta' : 'espera por você'}`,
-    texto: p.texto,
-    para: '/fases',
-  }));
   return [...deExec, ...deEstado];
 }
+
+export const ancoraDaParte = (fase: string, parte: string): string => `parte-${fase}-${parte}`;
 
 // ---------------------------------------------------------------- iniciar execucao
 export interface PedidoInicio {

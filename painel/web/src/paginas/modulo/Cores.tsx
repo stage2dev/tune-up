@@ -104,7 +104,7 @@ export function Cores({ b, moduloId }: { b: BlocoCru; moduloId?: string }) {
           </ul>
         )}
         {avisos.map((t) => (
-          <p key={t} role="status" className="rounded-lg border border-[var(--color-attention)] p-3 text-sm text-[var(--color-attention)] break-words">{t}</p>
+          <p key={t} role="status" className="rounded-lg border border-[var(--color-attention)] p-3 text-sm text-[var(--color-attention-text)] break-words">{t}</p>
         ))}
         {!acao && cores.length > 0 && <p role="note" className="text-xs text-[var(--color-text-tertiary)]">Este bloco não diz qual comando salva as cores.</p>}
         {enviando ? (

@@ -90,6 +90,7 @@ describe('resumo', () => {
       iniciado_em: null, ultima_atividade: null, execucao_id: null, agentes_ativos: 1, agentes_total: 2,
       grupos: [{ tipo: 'direto', id: 'd', nome: '', fases: [], agentes: [agente('a'), agente('b', { estado: 'terminou', modelo: 'haiku' })] }],
     };
+    expect(resumir([{ ...s, estado: 'precisa_de_voce', grupos: [] }])).toMatchObject({ sessoesRodando: 0, sessoesEsperando: 1, porModelo: [] });
     const r = resumir([s, { ...s, id: 's2', estado: 'terminou', grupos: [] }]);
     expect(r.sessoesRodando).toBe(1);
     expect(r.sessoesTotal).toBe(2);

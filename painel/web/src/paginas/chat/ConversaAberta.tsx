@@ -7,14 +7,14 @@ import { useAgentesDaSessao } from '../../api/agentes';
 import { estadoFinal } from '../../api/eventos';
 import { useAbrirNoTerminal, useEventos, useExecucoes, usePararExecucao } from '../../api/ganchos';
 import type { Acao } from '../../api/tipos';
-import { Botao, Dialogo, Erro, Esqueleto, EsqueletoPagina, EstadoVazio, Selo, useAvisos } from '../../componentes';
+import { Botao, Detalhes, Dialogo, Erro, Esqueleto, EsqueletoPagina, EstadoVazio, Selo, useAvisos } from '../../componentes';
 import { Baloes } from './Baloes';
 import { Compositor } from './Compositor';
 import { fraseTrabalhando, itensDoPainel, sessaoDaConversa } from './agentesChat';
 import { comQueSaiu, grupoDe, GRUPO_CHAT, montarConversa } from './logica';
 import type { SkillsDoPedido } from './useSkillsDoPedido';
 
-const linkDiscreto = 'underline text-[var(--color-text-secondary)] hover:text-[var(--color-text)] disabled:opacity-60';
+const linkDiscreto = 'inline-flex items-center min-h-8 max-md:min-h-11 underline text-[var(--color-text-secondary)] hover:text-[var(--color-text)] disabled:opacity-60';
 
 export function ConversaAberta({ id, niveis, skills }: { id: string; niveis: Acao[]; skills: SkillsDoPedido }) {
   const lista = useExecucoes();
@@ -53,7 +53,7 @@ export function ConversaAberta({ id, niveis, skills }: { id: string; niveis: Aca
   const cmd = comando ?? exec.comando_attach;
   const evs = eventos.data?.eventos ?? [];
   const ajudando = itensDoPainel(sessaoDaConversa(agentes.data, id)).ativos;
-  const frase = estado !== 'rodando' ? null : exec.pode_interromper === false && !exec.pode_responder ? 'começando…' : fraseTrabalhando(evs, ajudando);
+  const frase = estado !== 'rodando' ? null : exec.motivo_fechada === 'sem_sessao' && !exec.pode_responder ? 'começando…' : fraseTrabalhando(evs, ajudando);
 
   const copiar = () => {
     try {
@@ -94,7 +94,7 @@ export function ConversaAberta({ id, niveis, skills }: { id: string; niveis: Aca
       <div role="status" className="rounded-lg border p-3 text-sm grid gap-2" style={{ background: 'var(--color-attention-subtle)', borderColor: 'color-mix(in srgb, var(--color-attention) 40%, transparent)' }}>
         <p className="font-medium">{exec.espera_terminal ? 'O Claude pediu uma permissão e está esperando no terminal.' : 'O Claude está esperando uma resposta no terminal.'}</p>
         <div>
-          <Botao variante="secundario" enviando={abrir.isPending} textoEnviando="Abrindo…" onClick={abrirTerminal}>
+          <Botao className="max-md:min-h-11" enviando={abrir.isPending} textoEnviando="Abrindo…" onClick={abrirTerminal}>
             Abrir no terminal
           </Botao>
         </div>
@@ -123,27 +123,31 @@ export function ConversaAberta({ id, niveis, skills }: { id: string; niveis: Aca
         <div className="flex items-start gap-2 min-w-0">
           <div className="flex-1 min-w-0">
             <h1 className="text-base font-semibold truncate">{nivel}</h1>
-            {saiu && <p className="text-xs text-[var(--color-text-secondary)]">{saiu}</p>}
           </div>
           <Selo estado={estado} />
         </div>
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-          <Link to={`/execucoes/${encodeURIComponent(exec.id)}`} className={linkDiscreto}>ver detalhes técnicos</Link>
-          <button type="button" className={linkDiscreto} onClick={abrirTerminal} disabled={abrir.isPending}>
-            {abrir.isPending ? 'abrindo…' : 'abrir no terminal'}
-          </button>
+        <div className="flex items-start gap-3">
+          <Detalhes aberto={!!comando} className="flex-1">
+            {saiu && <p>{saiu}</p>}
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <Link to={`/execucoes/${encodeURIComponent(exec.id)}`} className={linkDiscreto}>ver detalhes técnicos</Link>
+              <button type="button" className={linkDiscreto} onClick={abrirTerminal} disabled={abrir.isPending}>
+                {abrir.isPending ? 'abrindo…' : 'abrir no terminal'}
+              </button>
+            </div>
+            {comando && (
+              <div className="flex w-full items-center gap-2 min-w-0">
+                <code className="flex-1 min-w-0 truncate rounded bg-[var(--color-bg-tertiary)] px-2 py-1 text-xs font-mono select-all">{cmd}</code>
+                <Botao variante="fantasma" className="h-10 px-2" aria-label="Copiar comando" onClick={copiar} icone={<Copy size={14} aria-hidden="true" />} />
+              </div>
+            )}
+          </Detalhes>
           {ativa && (
-            <button type="button" className={linkDiscreto} onClick={() => setConfirmaParar(true)}>
+            <Botao variante="fantasma" className="min-h-10 max-md:min-h-11 text-[var(--color-error)]!" onClick={() => setConfirmaParar(true)}>
               parar
-            </button>
+            </Botao>
           )}
         </div>
-        {comando && (
-          <div className="flex items-center gap-2 min-w-0">
-            <code className="flex-1 min-w-0 truncate rounded bg-[var(--color-bg-tertiary)] px-2 py-1 text-xs font-mono select-all">{cmd}</code>
-            <Botao variante="fantasma" className="h-8 px-2" aria-label="Copiar comando" onClick={copiar} icone={<Copy size={14} aria-hidden="true" />} />
-          </div>
-        )}
       </header>
 
       {eventos.isError ? (

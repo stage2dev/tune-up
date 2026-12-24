@@ -138,6 +138,7 @@ export interface Fatia {
 
 export interface Resumo {
   sessoesRodando: number;
+  sessoesEsperando: number;
   sessoesTotal: number;
   agentesAtivos: number;
   porModelo: Fatia[];
@@ -150,7 +151,7 @@ export const sessaoAtiva = (s: Pick<SessaoClaude, 'estado'>) => s.estado === 'ro
 export const corDegrau = (d: number) =>
   d === 0 ? 'var(--color-bg-tertiary)' : `color-mix(in srgb, var(--color-text) ${20 + d * 15}%, transparent)`;
 
-/** Conta as instancias trabalhando agora: sessoes ativas + agentes rodando. */
+/** Conta quem esta trabalhando agora (sessoes e agentes rodando); quem espera o dono e contado a parte. */
 export function resumir(sessoes: SessaoClaude[]): Resumo {
   const modelos = new Map<Familia, number>();
   const outros = new Map<string, number>();
@@ -165,7 +166,7 @@ export function resumir(sessoes: SessaoClaude[]): Resumo {
     esforcos[degrauEsforco(esforco)] += 1;
   };
   for (const s of sessoes) {
-    if (sessaoAtiva(s)) contar(s.modelo, s.esforco);
+    if (s.estado === 'rodando') contar(s.modelo, s.esforco);
     for (const g of s.grupos)
       for (const a of g.agentes)
         if (a.estado === 'rodando') {
@@ -175,7 +176,8 @@ export function resumir(sessoes: SessaoClaude[]): Resumo {
   }
   const ordem: Familia[] = ['opus', 'sonnet', 'haiku'];
   return {
-    sessoesRodando: sessoes.filter(sessaoAtiva).length,
+    sessoesRodando: sessoes.filter((s) => s.estado === 'rodando').length,
+    sessoesEsperando: sessoes.filter((s) => s.estado === 'precisa_de_voce').length,
     sessoesTotal: sessoes.length,
     agentesAtivos,
     porModelo: [

@@ -4,7 +4,7 @@ import { useEffect, useRef } from 'react';
 import { Bot } from 'lucide-react';
 import { useAgentesDaSessao } from '../../api/agentes';
 import { useExecucoes } from '../../api/ganchos';
-import { Botao, Esqueleto, Selo } from '../../componentes';
+import { AvisosTecnicos, Detalhes, Erro, Esqueleto, Selo } from '../../componentes';
 import { useAgora } from '../dev/useAgora';
 import { NoAgente } from '../agentes/NoAgente';
 import { ChipModelo, MedidorEsforco, PontoAgente } from '../agentes/pecas';
@@ -39,13 +39,9 @@ export function PainelAgentes({ id }: { id: string }) {
   }
   if (q.isError) {
     return (
-      <div role="alert" className="text-xs text-[var(--color-text-secondary)] grid gap-2">
-        <p className="break-words">Não consegui ver quem está trabalhando. {q.error instanceof Error ? q.error.message : ''}</p>
-        <div>
-          <Botao variante="secundario" className="h-8" onClick={() => void q.refetch()}>
-            Tentar de novo
-          </Botao>
-        </div>
+      <div className="grid gap-2">
+        <p className="text-xs text-[var(--color-text-secondary)]">Não consegui ver quem está trabalhando.</p>
+        <Erro erro={q.error} aoTentar={() => void q.refetch()} />
       </div>
     );
   }
@@ -65,10 +61,12 @@ export function PainelAgentes({ id }: { id: string }) {
             <p className="flex-1 min-w-0 text-sm font-medium truncate">Claude principal</p>
             <Selo estado={s.estado} {...seloSessao(s.estado)} />
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <ChipModelo modelo={s.modelo} />
-            <MedidorEsforco esforco={s.esforco} />
-          </div>
+          <Detalhes>
+            <div className="flex flex-wrap items-center gap-2">
+              <ChipModelo modelo={s.modelo} />
+              <MedidorEsforco esforco={s.esforco} />
+            </div>
+          </Detalhes>
         </div>
       ) : (
         <p className="text-xs text-[var(--color-text-secondary)]">A sessão ainda não apareceu. Isso é normal nos primeiros segundos.</p>
@@ -85,7 +83,7 @@ export function PainelAgentes({ id }: { id: string }) {
           {b.titulo && <p className="text-xs font-semibold text-[var(--color-text-secondary)]">{b.titulo}</p>}
           {b.fases.map((f, i) => (
             <div key={f.fase ?? i} className="grid gap-0.5">
-              {f.fase && <p className="text-[11px] uppercase tracking-wide text-[var(--color-text-tertiary)]">{f.fase}</p>}
+              {f.fase && <p className="text-xs uppercase tracking-wide text-[var(--color-text-tertiary)]">{f.fase}</p>}
               <ul className="ag-arvore">
                 {f.arvore.map((n) => <NoAgente key={n.agente.id} no={n} agora={agora} />)}
               </ul>
@@ -93,14 +91,7 @@ export function PainelAgentes({ id }: { id: string }) {
           ))}
         </div>
       ))}
-      {(q.data?.avisos.length ?? 0) > 0 && (
-        <details className="text-xs text-[var(--color-text-tertiary)]">
-          <summary className="cursor-pointer">Avisos da leitura</summary>
-          <ul className="mt-1 grid gap-1 list-disc pl-4">
-            {q.data?.avisos.map((a, i) => <li key={i} className="break-words">{a}</li>)}
-          </ul>
-        </details>
-      )}
+      <AvisosTecnicos frase="Não consegui ler tudo: algum ajudante pode estar faltando." avisos={q.data?.avisos ?? []} />
     </div>
   );
 }

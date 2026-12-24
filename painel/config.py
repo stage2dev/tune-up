@@ -153,9 +153,25 @@ def achar_plugin(chave, home=None):
     return os.path.expanduser(e["installPath"]) if e else None
 
 
+class AvisoDeConfig(str):
+    """Problema de configuração achado fora de carregar(): não é aviso dos planos."""
+
+
+class AvisoPadrao(AvisoDeConfig):
+    """Aviso de que só valeu o padrão: não é problema, a tela mostra recolhido."""
+
+
+def avisos_do_estado(da_config, outros):
+    """Os avisos de /api/estado, dizendo onde cada um nasceu (config x leitura dos planos)."""
+    de_cfg, outros = list(da_config or []), list(outros or [])
+    de_cfg += [a for a in outros if isinstance(a, AvisoDeConfig) and a not in de_cfg]
+    return {"avisos": [a for a in de_cfg if a not in outros] + outros, "avisos_config": de_cfg,
+            "avisos_padrao": [a for a in de_cfg if isinstance(a, AvisoPadrao)]}
+
+
 def _ler_arquivo(caminho, avisos):
     if not os.path.isfile(caminho):
-        avisos.append("sem .tune-up/painel.json: usei os padrões")
+        avisos.append(AvisoPadrao("sem .tune-up/painel.json: usei os padrões"))
         return {}
     try:
         with open(caminho, "rb") as f:
@@ -189,7 +205,7 @@ def _pacote(bruto, tune_up, avisos):
         avisos.append("pacote %s aponta para fora de .tune-up; ignorei" % nome)
         return pasta, False
     if not os.path.isdir(pasta):
-        avisos.append("sem pacote do projeto (.tune-up/%s): só as telas e ações do núcleo" % nome)
+        avisos.append(AvisoPadrao("sem pacote do projeto (.tune-up/%s): só as telas e ações do núcleo" % nome))
         return pasta, False
     return os.path.realpath(pasta), True
 

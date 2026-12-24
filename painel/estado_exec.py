@@ -35,3 +35,14 @@ def mapear_estado(reg, agente, agora, ocioso_ha=None):
     if state in ("stopped", "killed", "failed", "error", "exited"):
         return "parada"
     return "terminou" if status == "idle" else "rodando"
+
+
+def motivo_fechada(acorda, reg, agentes, linha, sid):
+    """Código curto do porquê a tela não deixa escrever ('' = deixa). Só explica: quem decide é o lançador."""
+    if acorda:
+        return ""
+    if reg.get("sandbox"):
+        return "sandbox"
+    if agentes is None:
+        return "sem_lista"
+    return "regras" if linha is not None and sid else "sem_sessao"

@@ -34,13 +34,13 @@ function Linha({ l, abrindo, desligada, aoAbrir }: { l: LinhaCaixa; abrindo: boo
       >
         <span className="flex items-center gap-2 min-w-0">
           <span className={`text-sm truncate flex-1 min-w-0 ${l.ativa || l.naoLidas ? 'font-medium' : ''} ${l.ativa ? 'text-[var(--color-accent)]' : ''}`}>{l.titulo}</span>
-          {(hora || abrindo) && <span className="shrink-0 text-[11px] tabular-nums text-[var(--color-text-tertiary)]">{abrindo ? 'abrindo…' : hora}</span>}
+          {(hora || abrindo) && <span className="shrink-0 text-xs tabular-nums text-[var(--color-text-tertiary)]">{abrindo ? 'abrindo…' : hora}</span>}
         </span>
         <span className="flex items-center gap-2 min-w-0">
           <span className="text-xs truncate flex-1 min-w-0 text-[var(--color-text-secondary)]">{l.detalhe ?? ''}</span>
           {l.selo && <Selo estado={l.selo.texto} rotulo={l.selo.texto} tom={TOM_SELO[l.selo.tom] ?? 'neutro'} />}
           {l.naoLidas > 0 && (
-            <span className="shrink-0 min-w-5 h-5 px-1.5 rounded-full bg-[var(--color-accent)] text-[var(--color-on-accent)] text-[11px] font-medium grid place-items-center tabular-nums" aria-label={`${l.naoLidas} não lidas`}>
+            <span className="shrink-0 min-w-5 h-5 px-1.5 rounded-full bg-[var(--color-accent)] text-[var(--color-on-accent)] text-xs font-medium grid place-items-center tabular-nums" aria-label={`${l.naoLidas} não lidas`}>
               {l.naoLidas > 99 ? '99+' : l.naoLidas}
             </span>
           )}

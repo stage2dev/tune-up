@@ -7,6 +7,7 @@ import os  # noqa: E402
 import shutil  # noqa: E402
 import tempfile  # noqa: E402
 import unittest  # noqa: E402
+from unittest import mock  # noqa: E402
 
 import leitor  # noqa: E402
 import painel  # noqa: E402
@@ -283,6 +284,32 @@ class TestFaseNoDisco(unittest.TestCase):
         self.assertEqual(e["fases"], [])
         self.assertTrue(any("não consegui listar" in a for a in e["avisos"]))
 
+    def test_info_aponta_a_propria_pasta_padrao_sem_fases(self):
+        cfg = {"plans_dir": os.path.join(self.tmp, "p")}
+        for cand, tipo in ((cfg["plans_dir"], leitor.config.AvisoPadrao), (os.path.join(self.tmp, "outra"), str)):
+            avisos = []
+            leitor.resolver_plans({"plans_dir": cand}, None, avisos, cfg)
+            self.assertIs(type(avisos[0]), tipo)
+
+    def _aviso_de_listar(self, plans_dir, pedido=False):
+        avisos = []
+        self.assertEqual(leitor.listar_fases(plans_dir, avisos, pedido), [])
+        self.assertEqual(len(avisos), 1, avisos)
+        return type(avisos[0])
+
+    def test_so_pasta_ausente_vira_aviso_de_padrao(self):
+        nao = os.path.join(self.tmp, "nao-existe")
+        vazia = tempfile.mkdtemp(dir=self.tmp)
+        self.assertIs(self._aviso_de_listar(nao), leitor.config.AvisoPadrao)
+        self.assertIs(self._aviso_de_listar(vazia, pedido=True), leitor.config.AvisoPadrao)
+        self.assertIs(self._aviso_de_listar(nao, pedido=True), leitor.config.AvisoDeConfig)
+        arquivo = os.path.join(vazia, "phases")
+        open(arquivo, "w").close()
+        self.assertIs(self._aviso_de_listar(vazia), str)  # arquivo no lugar de phases/
+        self.assertIs(self._aviso_de_listar(arquivo), str)  # arquivo no lugar de .planning
+        with mock.patch.object(leitor.os, "listdir", side_effect=PermissionError("negado")):
+            self.assertIs(self._aviso_de_listar(self.tmp), str)
+
 
 class TestPainel(unittest.TestCase):
     def test_host(self):
@@ -302,6 +329,42 @@ class TestPainel(unittest.TestCase):
         self.assertEqual(c.pegar("k", 10, f), 1)
         agora[0] = 11
         self.assertEqual(c.pegar("k", 10, f), 2)
+
+
+class TestDuasLinguas(unittest.TestCase):
+    PT = dict(leitor.NOMES_PADRAO)
+    EN = dict(leitor.NOMES_PADRAO, need_you="NEED YOU:", part_closed="Part {X} closed")
+
+    def test_plano_em_ingles_em_projeto_pt_e_vice_versa(self):
+        casos = (("- Part A closed (PR #3)\n\n- Part B: NEED YOU: run `x.sql`, see [the doc](http://d).\n", self.PT),
+                 ("- Parte A fechada (PR #3)\n\n- Parte B: PRECISO DE VOCÊ: run `x.sql`, see [the doc](http://d).\n",
+                  self.EN))
+        for texto, nomes in casos:
+            r = leitor.analisar_progress(texto, ["A", "B"], nomes)
+            self.assertEqual(list(r["fechadas"]), ["A"])
+            self.assertEqual([(x["parte"], x["texto"]) for x in r["precisa"]], [("B", "run x.sql, see the doc.")])
+
+    def test_nome_proprio_continua_valendo(self):
+        nomes = dict(leitor.NOMES_PADRAO, need_you="CALL ME:", part_closed="Block {X} done")
+        r = leitor.analisar_progress("- Block A done\n\n**CALL ME:** Part B key\n", ["A", "B"], nomes)
+        self.assertEqual(list(r["fechadas"]), ["A"])
+        self.assertEqual([x["parte"] for x in r["precisa"]], ["B"])
+
+    def test_texto_que_ficaria_vazio_fica_o_original(self):
+        r = leitor.analisar_progress("## Part B\n\n- **NEED YOU:**\n", ["B"], self.PT)
+        self.assertEqual(r["precisa"][0]["texto"], "- **NEED YOU:**")
+
+    def test_prosa_nao_vira_parte(self):
+        r = leitor.analisar_progress("Part was closed. In part because: NEED YOU: a key for counterpart B "
+                                     "and part a user sees.\n", ["A", "B"], self.PT)
+        self.assertEqual((r["fechadas"], r["ids_vistos"]), ({}, []))
+        self.assertIsNone(r["precisa"][0]["parte"])
+        titulos = "## Part of the plan\n\n## Part B - x\n\n## Parte C\n"
+        self.assertEqual([p["id"] for p in leitor.partes_de_titulos(titulos)], ["B", "C"])
+
+    def test_bullet_closed(self):
+        r = leitor.analisar_progress("- **A — CLOSED** (PR #3)\n", ["A"], self.PT)
+        self.assertEqual(list(r["fechadas"]), ["A"])
 
 
 if __name__ == "__main__":

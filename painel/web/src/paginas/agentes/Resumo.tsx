@@ -1,4 +1,5 @@
 // Faixa de resumo do topo: numeros grandes e duas barras empilhadas (modelo e esforco), so CSS.
+import { Detalhes } from '../../componentes';
 import type { Fatia, Resumo } from './logica';
 
 function Numero({ valor, rotulo, detalhe }: { valor: number; rotulo: string; detalhe?: string }) {
@@ -6,7 +7,7 @@ function Numero({ valor, rotulo, detalhe }: { valor: number; rotulo: string; det
     <div className="min-w-0">
       <p className="text-2xl font-semibold tabular-nums leading-tight">{valor}</p>
       <p className="text-xs text-[var(--color-text-secondary)]">{rotulo}</p>
-      {detalhe && <p className="text-[11px] text-[var(--color-text-tertiary)]">{detalhe}</p>}
+      {detalhe && <p className="text-xs text-[var(--color-text-tertiary)]">{detalhe}</p>}
     </div>
   );
 }
@@ -45,11 +46,15 @@ export function FaixaResumo({ r }: { r: Resumo }) {
   return (
     <section aria-label="Resumo" className="hud-panel p-4 grid gap-4 md:grid-cols-[auto_auto_1fr_1fr] md:items-start">
       <div className="grid grid-cols-2 gap-4 md:contents">
-        <Numero valor={r.sessoesRodando} rotulo={r.sessoesRodando === 1 ? 'sessão trabalhando' : 'sessões trabalhando'} detalhe={`de ${r.sessoesTotal} na lista`} />
+        <Numero valor={r.sessoesRodando} rotulo={r.sessoesRodando === 1 ? 'sessão trabalhando' : 'sessões trabalhando'} detalhe={`de ${r.sessoesTotal} na lista${r.sessoesEsperando ? ` · ${r.sessoesEsperando} esperando você` : ''}`} />
         <Numero valor={r.agentesAtivos} rotulo={r.agentesAtivos === 1 ? 'agente ativo' : 'agentes ativos'} />
       </div>
-      <Barra titulo="Modelos em uso" fatias={r.porModelo} />
-      <Barra titulo="Esforço em uso" fatias={r.porEsforco} />
+      <Detalhes className="md:col-span-2">
+        <div className="grid w-full gap-4 md:grid-cols-2">
+          <Barra titulo="Modelos em uso" fatias={r.porModelo} />
+          <Barra titulo="Esforço em uso" fatias={r.porEsforco} />
+        </div>
+      </Detalhes>
     </section>
   );
 }

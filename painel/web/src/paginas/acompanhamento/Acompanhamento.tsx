@@ -3,7 +3,7 @@ import { useState, type ReactNode } from 'react';
 import { ExternalLink } from 'lucide-react';
 import { useAcompanhamento } from '../../api/ganchos';
 import type { ItemLista, ListaAcompanhamento } from '../../api/tipos';
-import { Botao, Cartao, Erro, EsqueletoPagina, EstadoVazio, Pagina, Selo } from '../../componentes';
+import { AvisosTecnicos, Botao, Cartao, Erro, EsqueletoPagina, EstadoVazio, Pagina, Selo } from '../../componentes';
 import { atualizadoHa, cortar, linkSeguro } from '../modulo/formato';
 import { areasDe, contarPorArea, filtrarListas, ordenarItens, resumoItens, TODAS } from './listas';
 
@@ -122,16 +122,12 @@ export default function Acompanhamento() {
           Mostrar fechadas
         </label>
       </div>
-      {q.data.avisos.length > 0 && (
-        <Cartao titulo="Avisos">
-          <ul className="list-disc pl-4 text-xs text-[var(--color-text-secondary)] grid gap-0.5">
-            {q.data.avisos.map((a) => <li key={a} className="break-words">{a}</li>)}
-          </ul>
-        </Cartao>
-      )}
+      <AvisosTecnicos frase="Não consegui ler todas as anotações: alguma lista pode estar faltando." avisos={q.data.avisos} />
       {listas.length === 0 ? (
         <Cartao>
-          <EstadoVazio titulo={fechadas ? 'Nenhuma lista aqui' : 'Nenhuma lista aberta aqui'} texto={fechadas ? 'Troque o filtro de área para ver outras.' : 'Marque "Mostrar fechadas" para ver as que já terminaram.'} />
+          <EstadoVazio titulo={fechadas ? 'Nenhuma lista aqui' : 'Nenhuma lista aberta aqui'} texto={fechadas ? 'Troque o filtro de área para ver outras.' : 'As listas que já terminaram ficam escondidas.'}>
+            {!fechadas && <Botao variante="secundario" onClick={() => setFechadas(true)}>Mostrar fechadas</Botao>}
+          </EstadoVazio>
         </Cartao>
       ) : (
         <>

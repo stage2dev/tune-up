@@ -17,20 +17,21 @@
     --color-border-subtle: rgba(0, 0, 0, 0.04);
 
     --color-text: #09090b;
-    --color-text-secondary: #71717a;
-    --color-text-tertiary: #a1a1aa;
+    --color-text-secondary: #4b4b53;
+    --color-text-tertiary: #63636b;
 
-    --color-accent: #0f766e;
-    --color-accent-hover: #115e59;
+    --color-accent: #0c655e;
+    --color-accent-hover: #134e4a;
     --color-accent-subtle: rgba(15, 118, 110, 0.08);
     --color-accent-glow: rgba(15, 118, 110, 0.25);
     --color-attention: #f59e0b;
+    --color-attention-text: #92400e;
     --color-attention-subtle: rgba(245, 158, 11, 0.12);
-    --color-purple: #8b5cf6;
+    --color-purple: #6d28d9;
 
-    --color-success: #16a34a;
+    --color-success: #136a33;
     --color-warning: #b45309;
-    --color-error: #dc2626;
+    --color-error: #b31b1b;
 
     --color-input-bg: #ffffff;
     --color-input-border: #d4d4d8;
@@ -62,14 +63,15 @@
     --color-border-subtle: rgba(255, 255, 255, 0.05);
 
     --color-text: #ededef;
-    --color-text-secondary: #8d8d93;
-    --color-text-tertiary: #5c5c63;
+    --color-text-secondary: #a8a8b0;
+    --color-text-tertiary: #8e8e96;
 
     --color-accent: #2dd4bf;
     --color-accent-hover: #5eead4;
     --color-accent-subtle: rgba(45, 212, 191, 0.1);
     --color-accent-glow: rgba(45, 212, 191, 0.3);
     --color-attention: #fbbf24;
+    --color-attention-text: #fbbf24;
     --color-attention-subtle: rgba(251, 191, 36, 0.12);
     --color-purple: #b794ff;
 
@@ -99,14 +101,15 @@
       --color-border-subtle: rgba(255, 255, 255, 0.05);
 
       --color-text: #ededef;
-      --color-text-secondary: #8d8d93;
-      --color-text-tertiary: #5c5c63;
+      --color-text-secondary: #a8a8b0;
+      --color-text-tertiary: #8e8e96;
 
       --color-accent: #2dd4bf;
       --color-accent-hover: #5eead4;
       --color-accent-subtle: rgba(45, 212, 191, 0.1);
       --color-accent-glow: rgba(45, 212, 191, 0.3);
       --color-attention: #fbbf24;
+      --color-attention-text: #fbbf24;
       --color-attention-subtle: rgba(251, 191, 36, 0.12);
       --color-purple: #b794ff;
 

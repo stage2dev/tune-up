@@ -15,12 +15,12 @@ function ItemSkill({ h, marcada, bloqueada, aoAlternar }: { h: Habilidade; marca
       <span className="flex items-center gap-1.5 min-w-0">
         <span className={`text-sm truncate ${marcada ? 'font-medium text-[var(--color-accent)]' : ''}`}>{h.titulo}</span>
         {!h.listada && (
-          <span title="O Claude lê esta skill só quando você escolhe" className="shrink-0 rounded border border-[var(--color-border)] px-1 text-[10px] text-[var(--color-text-tertiary)]">
+          <span title="O Claude lê esta skill só quando você escolhe" className="shrink-0 rounded border border-[var(--color-border)] px-1 text-xs text-[var(--color-text-tertiary)]">
             fora da lista
           </span>
         )}
       </span>
-      <span className="text-[10px] text-[var(--color-text-tertiary)] truncate">{h.origem}</span>
+      <span className="text-xs text-[var(--color-text-tertiary)] truncate">{h.origem}</span>
       {h.descricao && (
         <span title={h.descricao} className="text-xs text-[var(--color-text-secondary)] truncate">
           {h.descricao}

@@ -53,8 +53,7 @@ export function LateralConversas({ atual, niveis }: { atual: string | undefined;
                   <span className={`text-sm truncate ${marcada ? 'font-medium text-[var(--color-accent)]' : ''}`}>{comecoDoPedido(e.params?.pedido, 60) || e.titulo}</span>
                   <span className="flex items-center gap-1.5 text-xs text-[var(--color-text-secondary)] min-w-0">
                     <PontoStatus estado={e.estado} />
-                    <span className="sr-only">{ROTULO[e.estado] ?? e.estado}, </span>
-                    <span className="truncate">{tituloDo(e.acao, e.titulo)} · {quando(e.iniciada_em)}</span>
+                    <span className="min-w-0 break-words">{ROTULO[e.estado] ?? e.estado} · {tituloDo(e.acao, e.titulo)} · {quando(e.iniciada_em)}</span>
                   </span>
                 </Link>
               </li>

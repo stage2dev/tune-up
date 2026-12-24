@@ -26,6 +26,8 @@ export interface ItemRevisado {
 export interface Parte {
   id: string;
   itens_plano: string | null;
+  /** Celula "Pre-requisito" do plano; servidor antigo nao manda. */
+  prerequisito?: string | null;
   status: StatusParte;
   origem: string;
   parcial: boolean;
@@ -72,4 +74,7 @@ export interface Estado {
   fases: Fase[];
   prs: PR[];
   avisos: string[];
+  /** Os de `avisos` que nasceram na configuracao, e os que so dizem que valeu o padrao; servidor antigo nao manda. */
+  avisos_config?: string[];
+  avisos_padrao?: string[];
 }

@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import { Bot, ExternalLink, GitBranch, Terminal, Workflow } from 'lucide-react';
 import type { GrupoAgentes, SessaoClaude } from '../../api/agentes';
 import type { EstadoCusto } from '../../api/custo';
-import { Selo } from '../../componentes';
+import { Detalhes, Selo } from '../../componentes';
 import { CustoSessao } from './CustoSessao';
 import { contarAtivos, montarArvore, porFase, seloSessao, tempoDesde, TIPO_SESSAO } from './logica';
 import { NoAgente } from './NoAgente';
@@ -52,7 +52,7 @@ function Grupo({ g, chave, agora, rec }: { g: GrupoAgentes; chave: string; agora
               {porFase(g).map((col, i) => (
                 <section key={col.fase} className="rounded-lg border border-[var(--color-border-subtle)] bg-[var(--color-bg-secondary)] p-2 min-w-0" aria-label={`Fase ${col.fase}`}>
                   <header className="flex items-center gap-2 px-1">
-                    <span className="inline-flex items-center justify-center w-5 h-5 rounded-full text-[10px] font-semibold bg-[var(--color-bg-tertiary)] text-[var(--color-text-secondary)] shrink-0">
+                    <span className="inline-flex items-center justify-center w-5 h-5 rounded-full text-xs font-semibold bg-[var(--color-bg-tertiary)] text-[var(--color-text-secondary)] shrink-0">
                       {col.fase === 'Sem fase' ? '–' : i + 1}
                     </span>
                     <span className="text-xs font-semibold truncate flex-1">{col.fase}</span>
@@ -78,6 +78,16 @@ export function CartaoSessao({ s, agora, rec, custo }: { s: SessaoClaude; agora:
   const nome = s.nome || `Sessão ${s.sessao_id.slice(0, 8)}`;
   const temAgentes = s.grupos.some((g) => g.agentes.length > 0);
   const TipoIcone = s.tipo === 'segundo_plano' ? Bot : Terminal;
+  const tecnico = (
+    <div className="flex flex-wrap items-center gap-2">
+      <span className="inline-flex items-center gap-1">
+        <TipoIcone size={12} aria-hidden="true" />
+        {TIPO_SESSAO[s.tipo] ?? s.tipo}
+      </span>
+      <ChipModelo modelo={s.modelo} />
+      <MedidorEsforco esforco={s.esforco} />
+    </div>
+  );
   return (
     <article className="hud-panel p-3 md:p-4" data-sessao={s.id} aria-label={`Sessão ${nome}`}>
       <header className="flex items-start gap-2">
@@ -88,12 +98,6 @@ export function CartaoSessao({ s, agora, rec, custo }: { s: SessaoClaude; agora:
             <Selo estado={s.estado} {...seloSessao(s.estado)} />
           </div>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-[var(--color-text-secondary)]">
-            <span className="inline-flex items-center gap-1">
-              <TipoIcone size={12} aria-hidden="true" />
-              {TIPO_SESSAO[s.tipo] ?? s.tipo}
-            </span>
-            <ChipModelo modelo={s.modelo} />
-            <MedidorEsforco esforco={s.esforco} />
             <span className="tabular-nums" title="Tempo desde o início">começou há {tempoDesde(s.iniciado_em, agora)}</span>
             <span className="tabular-nums font-medium text-[var(--color-text)]">
               {s.agentes_ativos} {s.agentes_ativos === 1 ? 'ativo' : 'ativos'} de {s.agentes_total}
@@ -104,7 +108,7 @@ export function CartaoSessao({ s, agora, rec, custo }: { s: SessaoClaude; agora:
               </Link>
             )}
           </div>
-          {custo && <CustoSessao estado={custo} />}
+          {custo ? <CustoSessao estado={custo}>{tecnico}</CustoSessao> : <Detalhes>{tecnico}</Detalhes>}
         </div>
       </header>
       {aberto && (

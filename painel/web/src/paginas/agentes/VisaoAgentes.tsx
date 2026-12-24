@@ -1,21 +1,14 @@
 // Parte da tela que so desenha (sem busca): resumo + arvore de sessoes. Testada em render.test.ts.
 import type { RespostaAgentes } from '../../api/agentes';
-import { EstadoVazio } from '../../componentes';
+import { Link } from 'react-router';
+import { AvisosTecnicos, EstadoVazio } from '../../componentes';
 import { estadoDoCusto, type ContextoCusto } from '../../api/custo';
 import { CartaoSessao, type Recolhimento } from './CartaoSessao';
 import { resumir } from './logica';
 import { FaixaResumo } from './Resumo';
 
 export function AvisosAgentes({ avisos }: { avisos: string[] }) {
-  if (avisos.length === 0) return null;
-  return (
-    <details className="text-xs text-[var(--color-text-secondary)]">
-      <summary className="cursor-pointer">{avisos.length === 1 ? '1 aviso sobre a leitura dos agentes' : `${avisos.length} avisos sobre a leitura dos agentes`}</summary>
-      <ul className="mt-2 grid grid-cols-1 gap-1 list-disc pl-4">
-        {avisos.map((a, i) => <li key={i} className="break-words">{a}</li>)}
-      </ul>
-    </details>
-  );
+  return <AvisosTecnicos frase="Não consegui ler tudo: algum ajudante ou número pode estar faltando." avisos={avisos} />;
 }
 
 export function VisaoAgentes({ dados, agora, rec, todos, custo }: { dados: RespostaAgentes; agora: number; rec: Recolhimento; todos: boolean; custo?: ContextoCusto }) {
@@ -30,7 +23,9 @@ export function VisaoAgentes({ dados, agora, rec, todos, custo }: { dados: Respo
               ? 'Quando você abrir o Claude nesta pasta, ou o painel colocar uma Parte para rodar, ela aparece aqui sozinha.'
               : 'Quando você abrir o Claude nesta pasta, ou o painel colocar uma Parte para rodar, ela aparece aqui sozinha. Para ver as que já pararam, escolha "Todos".'
           }
-        />
+        >
+          <Link to="/" className="inline-flex items-center min-h-10 text-sm underline text-[var(--color-accent)]">Fazer um pedido</Link>
+        </EstadoVazio>
       </div>
     );
   }

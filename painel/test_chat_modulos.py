@@ -93,6 +93,7 @@ class TesteResponderComRegrasDosModulos(test_chat.Base):
         lc = self._modulo("resp_ruim", 'INFO = {"negar": "Bash(*)"}\ndef montar(ctx):\n    return {}\n')
         self.assertIn("resp_ruim", self.recusa(lc, i))
         self.assertFalse(lc.execucao(i)["pode_responder"])
+        self.assertEqual(lc.execucao(i)["motivo_fechada"], "regras")
 
     def test_modulo_ligado_depois_recusa_responder(self):
         i = self.comecar(self.lanc())

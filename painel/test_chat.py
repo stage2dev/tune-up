@@ -13,6 +13,7 @@ import tempfile  # noqa: E402
 import unittest  # noqa: E402
 
 import catalogo  # noqa: E402
+import estado_exec
 import lancador  # noqa: E402
 import modelos  # noqa: E402
 import transcricao  # noqa: E402
@@ -268,7 +269,7 @@ class TesteResponder(Base):
         lc, i = self.comecar()
         self.terminar(i)
         lc.esquecer_agentes()
-        self.assertTrue(lc.execucao(i)["pode_responder"])
+        self.assertEqual((lc.execucao(i)["pode_responder"], lc.execucao(i)["motivo_fechada"]), (True, ""))
         self.t[0] += 500
         ex = lc.responder(i, "muda para\nazul")
         self.assertEqual((ex["id"], ex["estado"], ex["pode_responder"]), (i, "rodando", False))
@@ -535,6 +536,15 @@ class TesteResponder(Base):
         self.assertEqual(len([c for c in self.bg() if "--resume" in c]), 1)  # acordou de primeira, sem cópia
         self.assertTrue(self.sonos)
 
+    def test_motivo_fechada_e_so_um_codigo(self):
+        m = estado_exec.motivo_fechada
+        self.assertEqual(m(True, {}, {}, {}, True), "")
+        self.assertEqual(m(False, {"sandbox": True}, {}, {}, True), "sandbox")
+        self.assertEqual(m(False, {}, None, None, True), "sem_lista")
+        self.assertEqual(m(False, {}, {}, None, True), "sem_sessao")
+        self.assertEqual(m(False, {}, {}, {"id": "x"}, None), "sem_sessao")  # ainda sem sessionId
+        self.assertEqual(m(False, {}, {}, {"id": "x"}, True), "regras")
+
     def test_sessao_apagada_nao_responde(self):
         lc, i = self.comecar()
         self.terminar(i)
@@ -543,7 +553,7 @@ class TesteResponder(Base):
         self.cli.agentes = []
         lc.esquecer_agentes()
         ex = lc.execucao(i)
-        self.assertEqual((ex["estado"], ex["pode_responder"]), ("terminou", False))
+        self.assertEqual((ex["estado"], ex["pode_responder"], ex["motivo_fechada"]), ("terminou", False, "sem_sessao"))
         with self.assertRaises(lancador.ErroAcao) as e:
             lc.responder(i, "oi")
         self.assertEqual(e.exception.codigo, 409)

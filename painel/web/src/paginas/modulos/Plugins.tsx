@@ -105,7 +105,7 @@ export default function Plugins() {
       <p className="text-sm opacity-80 mb-3">Seus plugins do Claude Code. Arraste o cartão para a outra coluna ou use o botão. Vale na próxima sessão.</p>
       {aviso && <p className="mb-3 text-xs" role="status">{aviso}</p>}
       {plugins.length === 0 ? (
-        <EstadoVazio titulo={TEXTO_VAZIO} />
+        <EstadoVazio titulo={TEXTO_VAZIO} texto="Os plugins que você instalar no Claude aparecem aqui." />
       ) : (
         <div className="grid gap-4 md:grid-cols-2">
           {coluna('Ligado', true, ligados)}

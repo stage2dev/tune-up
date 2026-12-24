@@ -42,7 +42,9 @@ export default function Execucoes() {
   return (
     <Pagina titulo="Execuções" subtitulo="Sessões do Claude que o painel colocou para trabalhar em segundo plano.">
       {q.data.length === 0 ? (
-        <EstadoVazio titulo="Nenhuma execução ainda" texto="Quando você rodar uma Parte ou uma ação, ela aparece aqui." />
+        <EstadoVazio titulo="Nenhuma execução ainda" texto="Quando você rodar uma Parte ou uma ação, ela aparece aqui.">
+          <Link to="/fases" className="inline-flex items-center min-h-10 text-sm underline text-[var(--color-accent)]">Ver as Fases</Link>
+        </EstadoVazio>
       ) : (
         <div className="grid grid-cols-1 gap-5">
           {andando.length > 0 && (
