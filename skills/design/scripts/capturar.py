@@ -8,7 +8,8 @@ Usage:
 Always 4 photos: 390x844 (mobile) and 1440x900, each in light and dark.
 stdout is one JSON: {"photos": [...], "failed": [...]}.
 Exit: 0 all 4 taken, 1 something was not photographed, 2 wrong usage.
-Only files and local hosts are opened unless --allow-remote is given.
+Without --allow-remote the start address and the final address must be a file or a local host. That is all
+that is checked: a redirect or an image/CSS from outside is still requested by the page, not blocked.
 TUNEUP_BROWSER=<executable> picks the browser.
 """
 # Browser lookup and headless start adapted from capturar-telas.py of the pp plugin, MIT.
@@ -26,7 +27,7 @@ import sys
 import tempfile
 import time
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import urlsplit, urlunsplit
 
 TIMEOUT_S = 60  # per photo
 SETTLE_S = 0.5
@@ -82,13 +83,21 @@ def is_local(url):
         return False
 
 
+def shown(url):
+    """The URL for the output: no userinfo, query or fragment, which can carry secrets."""
+    parts = urlsplit(url)
+    host = parts.netloc.rpartition("@")[2]
+    clean = urlunsplit((parts.scheme, host, parts.path, "", ""))
+    return clean + "?..." if parts.query or parts.fragment or host != parts.netloc else clean
+
+
 def target_url(target, allow_remote):
     """The URL to open; ValueError is wrong usage."""
     if os.path.exists(target):
         return Path(target).resolve().as_uri()
     scheme = urlsplit(target).scheme
     if not scheme:
-        raise NotPhotographed("file not found: " + target)
+        raise NotPhotographed("file not found: " + shown(target))
     if scheme not in ("file", "http", "https"):
         raise ValueError("unsupported scheme %r (use a file path, file:, http: or https:)" % scheme)
     if not is_local(target) and (scheme == "file" or not allow_remote):
@@ -208,7 +217,7 @@ class Browser:
                       features=[{"name": "prefers-color-scheme", "value": theme}])
             answer = self.call("Page.navigate", session, url=url)
             if answer.get("errorText"):
-                raise NotPhotographed("%s: %s" % (answer["errorText"], url))
+                raise NotPhotographed("%s: %s" % (answer["errorText"], shown(url)))
             frame = answer.get("frameId")
 
             while True:
@@ -222,7 +231,7 @@ class Browser:
                 self.evaluate(session, "document.fonts.ready.then(() => true)")
                 time.sleep(SETTLE_S)
             final, title = self.evaluate(session, "[location.href, document.title]") or ("", "")
-            where = 'final url %s, title "%s"' % (final, title)
+            where = 'final url %s, title "%s"' % (shown(final), title)
             if self.status.get(frame, 0) >= 400:
                 raise NotPhotographed("HTTP %d, %s" % (self.status[frame], where))
             if not allow_remote and not is_local(final):
@@ -255,6 +264,11 @@ class Browser:
                     pass  # the photo's own result stands; a dead browser fails the next one
 
 
+def photo_paths(out):
+    return [os.path.abspath(os.path.join(out, "%d-%s.png" % (w, theme)))
+            for w, _h, _m in SIZES for theme in THEMES]
+
+
 def capture(url, out, text=None, full_page=False, allow_remote=False):
     shots = [(w, h, m, theme) for w, h, m in SIZES for theme in THEMES]
     photos, failed, browser = [], [], None
@@ -265,10 +279,7 @@ def capture(url, out, text=None, full_page=False, allow_remote=False):
     done = 0
     try:
         os.makedirs(out, exist_ok=True)
-        paths = [os.path.abspath(os.path.join(out, "%d-%s.png" % (s[0], s[3]))) for s in shots]
-        for path in paths:  # an old photo must not pass for this run's
-            if os.path.lexists(path):
-                os.remove(path)
+        paths = photo_paths(out)
         with tempfile.TemporaryFile(dir=out):
             pass
         executable = find_browser()
@@ -286,7 +297,7 @@ def capture(url, out, text=None, full_page=False, allow_remote=False):
                     f.write(png)
                 real_width, real_height = struct.unpack(">II", png[16:24])
                 entry = {"width": real_width, "height": real_height, "theme": theme, "path": path,
-                         "bytes": len(png), "url": final, "title": title}
+                         "bytes": len(png), "url": shown(final), "title": title}
                 if note:
                     entry["cut"] = note
                 photos.append(entry)
@@ -310,16 +321,20 @@ def main(argv=None):
     ap.add_argument("--out", required=True, help="folder for the photos")
     ap.add_argument("--espera-texto", help="wait for this text on the screen")
     ap.add_argument("--full-page", action="store_true", help="whole page height")
-    ap.add_argument("--allow-remote", action="store_true", help="open http(s) outside this machine")
+    ap.add_argument("--allow-remote", action="store_true", help="accept a start or final http(s) address outside this machine "
+                                                           "(requests made by the page are never blocked)")
     args = ap.parse_args(argv)
     try:
+        for path in photo_paths(args.out):  # first: an old photo must not pass for this run's
+            if os.path.lexists(path):
+                os.remove(path)
         if sys.platform == "win32":
             raise NotPhotographed("Windows is not supported (the browser pipe needs POSIX descriptors)")
         url = target_url(args.target, args.allow_remote)
         result = capture(url, args.out, args.espera_texto, args.full_page, args.allow_remote)
     except ValueError as exc:
         ap.error(str(exc))
-    except NotPhotographed as exc:
+    except (NotPhotographed, OSError) as exc:
         result = {"photos": [], "failed": [{"width": w, "theme": t, "reason": "not photographed: %s" % exc}
                                            for w, _h, _m in SIZES for t in THEMES]}
     print(json.dumps(result))

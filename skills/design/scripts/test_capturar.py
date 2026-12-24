@@ -84,6 +84,28 @@ class Pure(Base):
             self.assert_all_failed(run(self.page, "--out", self.out), "no Chrome")
         self.assertFalse(os.path.exists(old))
 
+    def test_old_photos_removed_on_early_failures(self):
+        os.makedirs(self.out)
+        old = [os.path.join(self.out, "%s.png" % n) for n in ("390-light", "390-dark", "1440-light", "1440-dark")]
+        for target, platform in ((self.page + "x", sys.platform), (self.page, "win32")):
+            for path in old:
+                open(path, "wb").close()
+            with mock.patch.object(sys, "platform", platform):
+                self.assert_all_failed(run(target, "--out", self.out))
+            self.assertEqual(os.listdir(self.out), [], platform)
+
+    def test_output_url_has_no_secrets(self):
+        for url, expected in (("http://u:pw@127.0.0.1:8/a?token=s3#f", "http://127.0.0.1:8/a?..."),
+                              ("http://[::1]:8/a#s3", "http://[::1]:8/a?..."),
+                              ("http://localhost:3000/a", "http://localhost:3000/a"),
+                              ("file:///tmp/a%20b.html", "file:///tmp/a%20b.html")):
+            self.assertEqual(capturar.shown(url), expected)
+
+    @unittest.skipUnless(POSIX, "Windows stops earlier")
+    def test_reason_hides_the_query(self):
+        _code, data = run("127.0.0.1:9/nope?token=s3cret", "--out", self.out)
+        self.assertNotIn("s3cret", json.dumps(data))
+
     @unittest.skipUnless(POSIX, "Windows stops earlier")
     def test_missing_file_and_unwritable_folder(self):
         self.assert_all_failed(run(self.page + "x", "--out", self.out), "file not found")
@@ -198,6 +220,15 @@ class WithBrowser(Processes):
             self.assert_all_failed(run(self.url + "/", "--out", self.out, "--espera-texto", "Dashboard"),
                                    "Dashboard", self.url, '"demo"')
         self.assert_nothing_left()
+
+    def test_secrets_stay_out_of_the_output(self):
+        url = self.url.replace("//", "//user:pw@") + "/?token=s3cret#frag"
+        data = self.assert_four_photos(run(url, "--out", self.out))
+        self.assertEqual({p["url"] for p in data["photos"]}, {self.url + "/?..."})
+        with mock.patch.object(capturar, "TIMEOUT_S", 4):
+            result = run(url, "--out", self.out, "--espera-texto", "Dashboard")
+        self.assert_all_failed(result, "Dashboard", self.url + "/?...")
+        self.assertNotIn("s3cret", json.dumps(result[1]))
 
     def test_http_404(self):
         self.assert_all_failed(run(self.url + "/missing", "--out", self.out), "HTTP 404")

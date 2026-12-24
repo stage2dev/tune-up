@@ -52,6 +52,18 @@ components:
 
 # {{project_name}} - {{names.design}}
 
+## Screens
+| Screen | Main task | Shows first | Main action | Loading / error / empty | Leads to |
+|---|---|---|---|---|---|
+| {{screen}} | {{task}} | {{first}} | {{action}} | {{states}} | {{next}} |
+
+Key screen: {{key_screen}}
+
+## Chosen draft
+- Choice: {{draft_file}}
+- Why: {{reason}}
+- Who chose: {{who}}
+
 ## Overview
 {{brand_and_style}}
 
@@ -90,3 +102,7 @@ Shadow token: `shadow.md` (optional; without it cards get a faint shadow mixed f
 
 ## Key flows
 - {{persona}} at {{moment}}: {{steps}}
+
+## Optional checker
+- Use it (yes/no): {{yes_no}}
+- Date: {{date}}

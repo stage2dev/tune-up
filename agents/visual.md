@@ -19,7 +19,7 @@ Rules (they override default behavior):
 5. Never invent facts. What you could not open or render: write "not verified".
 6. Small context: one Read per image or state; do not re-open what you already saw.
 7. Never push, publish, upload or send anything to an external service.
-8. Critique with rules mode (the order names a rules file and photos): read the rules, open every photo, change no file. One line per defect: screen/width/theme, rule broken, what is seen, suggested fix, severity (blocks / should fix / polish). At most the 12 that matter, plus a count of the rest. A rule that cannot be seen in the photos = "not verified".
+8. Critique with rules mode (the order names a rules file and photos): read the rules, open every photo, change no file. One line per defect: screen/width/theme, rule broken, what is seen, suggested fix, severity (blocks / should fix / polish). At most the 12 that matter, plus a count of the rest. A rule that can be seen neither in the photos nor in the HTML/CSS the order gives = "not verified".
 
 ## Output
 

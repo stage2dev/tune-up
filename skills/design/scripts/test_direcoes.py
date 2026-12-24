@@ -77,6 +77,14 @@ class Directions(unittest.TestCase):
                 self.assertTrue(direcoes.is_dark(colors), (query, style["Style Category"]))
         self.assertNotIn("no dark palette", run("salão de beleza escuro")[1])
 
+    def test_filler_words_match_nothing(self):
+        self.assertNotIn("Marketing Agency", direcoes.directions(self.tables, "clinica sem roxo")[0])
+
+    def test_night_mode_is_dark(self):
+        for query in ("painel modo noturno", "painel para a noite"):
+            for _, colors, _, _ in direcoes.directions(self.tables, query)[1]:
+                self.assertTrue(direcoes.is_dark(colors), query)
+
     def test_dark_styles_never_get_a_light_surface(self):
         dark = {"Dark Mode (OLED)", "Cyberpunk UI", "Retro-Futurism"}
         for row in self.tables["products"]:

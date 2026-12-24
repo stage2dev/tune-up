@@ -17,8 +17,9 @@ Output: `docs/<names.design>` (tokens + prose), `docs/prototype/drafts/` and `do
 
 ## Who does what
 
-- Draft, prototype and critique work run in the `tune-up:visual` agent (foreground; model and effort from `models.visual` when the context has it). Give it the absolute paths of its inputs and outputs, never `${CLAUDE_PLUGIN_ROOT}`. You get back path + summary: never put the HTML or the images in this conversation.
+- Draft, prototype and critique work run in the `tune-up:visual` agent (foreground; model and effort from `models.visual` when the context has it). Give it the absolute paths of its inputs and outputs, never an unexpanded $ variable. Every agent call is `run_in_background: false`, and the turn does not end between the critique and the second photos. You get back path + summary: never put the HTML or the images in this conversation.
 - The critique is a NEW agent call, never the one that built the screen.
+- The owner may be asked to confirm EVERY call of a plugin script (`direcoes.py`, `tokens_to_css.py`, `capturar.py`). Run each one alone, exactly in the form shown (never joined with other commands), in this main conversation, not inside the agent. If a call is refused, do not work around it with another script: say "not photographed: call refused" (or ask the owner for the direction / token CSS).
 
 ## Step 0 - Preconditions
 
@@ -56,14 +57,20 @@ Complete the document in the shape of `${CLAUDE_PLUGIN_ROOT}/templates/project/d
 - Optional: `colors.{muted,border,success,warning}`, `typography.{section,small}.fontSize`, `shadow.md`, and `colors_dark` (needs primary, secondary, surface, text, error). Write `colors_dark` unless the owner wants one theme.
 - Contrast, light and dark: `text` on `surface` and `surface` on `primary` reach 4.5:1 (WCAG AA). Fix what the script warns about; state the ratios in the Colors prose.
 
-Then generate, with the Bash tool (not pre-approved, the user may be asked); on a missing token or broken reference, fix the document and rerun:
+Then generate, with the Bash tool; on a missing token or broken reference, fix the document and rerun:
 
 ```
 mkdir -p docs/prototype
 sh "${CLAUDE_PLUGIN_ROOT}/scripts/py" skills/design/scripts/tokens_to_css.py docs/<names.design> --prototype "${CLAUDE_PLUGIN_ROOT}/skills/design/templates/prototype.html" --out docs/prototype/index.html
 ```
 
-Edit `docs/prototype/index.html`: put the key screen (the chosen draft, with made-up realistic data) in the `MAIN SCREEN` block; translate labels and sample data in the kit sections, which stay. A component the kit lacks (for a schedule app, the schedule itself) may be created. Only `var(--...)` tokens: no loose colors, no new fonts. CSS and JS stay inline; no CDN, web fonts, `<link>`, `<script src>`, URL or network; inline SVG without `xmlns`. Check: `grep -c "http" docs/prototype/index.html` prints 0. The script overwrites the file: after a token change, run it without `--prototype` and paste the printed CSS over the old token blocks.
+Edit `docs/prototype/index.html`: put the key screen (the chosen draft, with made-up realistic data) in the `MAIN SCREEN` block; translate labels and sample data in the kit sections, which stay. A component the kit lacks (for a schedule app, the schedule itself) may be created. Only `var(--...)` tokens: no loose colors, no new fonts. CSS and JS stay inline; no CDN, web fonts, `<link>`, `<script src>`, URL or network; inline SVG without `xmlns`. Check: `grep -c "http" docs/prototype/index.html` prints 0. The script overwrites the file: after a token change, run the same command with `--out` on a scratchpad file (this runs the missing-token check) and copy its token blocks over the old ones.
+
+After editing the screen or pasting token blocks, this must print nothing (each line it prints is a `var(--x)` used without fallback and never defined):
+
+```
+grep -oE 'var\(--[A-Za-z0-9-]+\)' docs/prototype/index.html | sed 's/var(//;s/)//' | sort -u | while read -r v; do grep -qE -e "(^|[^A-Za-z0-9_-])${v}[[:space:]]*:" docs/prototype/index.html || echo "missing $v"; done
+```
 
 ## Step 6 - Photo, critique, one fix
 
@@ -73,13 +80,13 @@ sh "${CLAUDE_PLUGIN_ROOT}/scripts/py" skills/design/scripts/capturar.py docs/pro
 
 It takes 390 and 1440, light and dark, and prints JSON (`photos`, `failed`). For a running app pass its local URL with `--espera-texto "<text on the screen>"`. A "not photographed" entry is told to the owner with its reason, never skipped in silence. A photo entry with a `cut` note (too tall, or sideways scroll) is missing part of the page.
 
-Critique: a new `tune-up:visual` call with the photo paths, the HTML, the design document and `${CLAUDE_PLUGIN_ROOT}/skills/design/references/regras-de-tela.md` (give the full path), plus every `cut` note with its width and theme (the photo does not show what was cut). Then ONE correction, and photo again.
+Critique: a new `tune-up:visual` call with the photo paths, the HTML, the design document and `${CLAUDE_PLUGIN_ROOT}/skills/design/references/regras-de-tela.md` (give the full path), plus every `cut` note with its width and theme (the photo does not show what was cut). Then ONE correction, and photo again. The agent that corrected then opens the second photos (one more call to it) and returns which critique items are fixed and which stay open.
 
 Impeccable checker, OPTIONAL: ask once per project ("optional checker, downloads a ~29 MB program from npm, no account, no telemetry") and record the answer in the design document. Yes: `DO_NOT_TRACK=1 IMPECCABLE_OFFLINE=1 npx impeccable@4.13.20 detect <file or URL>`, before the critique; if the FIRST download fails because of OFFLINE, only that time run without it (keep `DO_NOT_TRACK=1`). Exit 0 = clean, 2 = findings, 1 = failed (say so). Findings feed the critique, they are not orders. Never install its plugin or hooks. No node: skip and say so.
 
 ## Step 7 - Approval
 
-Tell the owner to open it: `open docs/prototype/index.html` (macOS), `xdg-open ...` (Linux), `start "" docs\prototype\index.html` (Windows cmd) or double-click. Change the tokens first, then the screen. No real UI before the owner approves.
+Show the owner the critique items still open. Tell them to open it: `open docs/prototype/index.html` (macOS), `xdg-open ...` (Linux), `start "" docs\prototype\index.html` (Windows cmd) or double-click. Change the tokens first, then the screen. No real UI before the owner approves.
 
 ## Step 8 - Finish
 

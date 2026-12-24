@@ -50,7 +50,8 @@ LANGUAGES = ("vietnamese", "japanese", "korean", "chinese", "arabic", "thai",
 
 STOP = set("a an and app as com da das de do dos e em for in meu minha my na "
            "no o of on online os page para platform por service sistema site "
-           "software system the to tool um uma website with".split())
+           "software system the to tool um uma website with sem que ao nao "
+           "mais".split())
 
 # Portuguese (no accents, singular) -> English words found in the data
 BUSINESS = {
@@ -94,6 +95,7 @@ MOODS = {
     "luxuoso": "luxury", "moderno": "modern", "moderna": "modern",
     "minimalista": "minimal", "simples": "simple", "limpo": "clean",
     "escuro": "dark", "escura": "dark", "claro": "light",
+    "noturno": "dark", "noturna": "dark", "noite": "dark",
     "divertido": "playful fun", "divertida": "playful fun",
     "alegre": "playful vibrant", "colorido": "vibrant colorful",
     "vibrante": "vibrant", "calmo": "calm", "suave": "soft",
