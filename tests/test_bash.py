@@ -4,7 +4,7 @@ import os
 import stat
 import unittest
 
-from base import Base, PromptBase, sh_path, symlink
+from base import SCRIPT, Base, PromptBase, sh_path, symlink
 
 
 class TestD1Shell(Base):
@@ -235,6 +235,166 @@ class TestB5EntradaMalformada(Base):
                 self.assertEqual(self.decisao(self.rodar("bash", entrada)), "perguntar")
         with open(os.path.join(self.dados, "erros.log"), encoding="utf-8") as f:
             self.assertIn("malformed input", f.read())
+
+
+class TestDesignScripts(Base):
+    """F.1: the design skill's three exact calls cite the plugin root but do not ask; the rest does."""
+    def setUp(self):
+        super().setUp()
+        self.raiz = sh_path(os.path.dirname(os.path.dirname(SCRIPT)))
+        self.fotos = sh_path(os.path.join(self.tmp, "scratch", "photos"))
+        self.proto = os.path.join(self.cwd, "docs", "prototype")
+        os.makedirs(self.proto)
+        with open(os.path.join(self.proto, "index.html"), "w", encoding="utf-8") as f:
+            f.write("<p>x</p>")
+        self.py = 'sh "%s/scripts/py" ' % self.raiz
+        self.dire = self.py + "skills/design/scripts/direcoes.py "
+        self.tok = self.py + 'skills/design/scripts/tokens_to_css.py docs/DESIGN.md --prototype ' \
+            '"%s/skills/design/templates/prototype.html" ' % self.raiz
+        self.cap = self.py + "skills/design/scripts/capturar.py "
+        self.alvo = self.cap + "docs/prototype/index.html "
+
+    def passa(self, *cmds):
+        for cmd in cmds:
+            with self.subTest(cmd=cmd):
+                self.assertIsNone(self.bash(cmd))
+
+    def pergunta(self, *cmds):
+        for cmd in cmds:
+            with self.subTest(cmd=cmd):
+                self.assertEqual(self.bash(cmd), "perguntar")
+
+    def test_formas_da_skill_passam(self):
+        self.passa(self.dire + '"barber shop, young men, bold"',
+                   self.tok + "--out docs/prototype/index.html",
+                   self.py + "skills/design/scripts/tokens_to_css.py docs/DESIGN.md",
+                   self.alvo + "--out %s --full-page" % self.fotos,
+                   self.py + '"%s/skills/design/scripts/capturar.py" docs/prototype/index.html --out %s'
+                   % (self.raiz, self.fotos),
+                   self.cap + 'http://localhost:5173/agenda --out %s --espera-texto "Agenda de hoje"' % self.fotos,
+                   self.cap + "http://127.0.0.1:8000 --out %s" % self.fotos)
+
+    def test_saida_protegida_pergunta(self):
+        os.makedirs(os.path.join(self.tmp, ".claude", "plugins"))
+        os.makedirs(os.path.join(self.cwd, ".tune-up"))
+        with open(os.path.join(self.cwd, ".tune-up", "config.json"), "w", encoding="utf-8") as f:
+            f.write("{}")
+        t = sh_path(self.tmp)
+        for saida in (t + "/.claude/plugins/x", t + "/.claude/settings.json", t + "/.config/tune-up/x",
+                      ".tune-up/config.json", self.raiz + "/docs/x", self.raiz,
+                      t + "/.claude", t, ".", ".tune-up",  # folders that hold a protected path
+                      "docs/../fotos", self.fotos + "/../x"):
+            self.pergunta(self.alvo + "--out " + saida, self.tok + "--out " + saida,
+                          self.py + "skills/design/scripts/tokens_to_css.py docs/DESIGN.md --out " + saida)
+
+    def test_saida_por_symlink(self):
+        plugins = os.path.join(self.tmp, ".claude", "plugins")
+        fora = os.path.join(self.tmp, "fora")
+        for p in (plugins, fora):
+            os.makedirs(p)
+        symlink(plugins, os.path.join(self.cwd, "prot"), True)
+        symlink(os.path.join(self.tmp, ".claude"), os.path.join(self.cwd, "claude"), True)
+        symlink(fora, os.path.join(self.cwd, "livre"), True)
+        symlink(os.path.join(plugins, "novo"), os.path.join(self.proto, "solto.html"))
+        for saida in ("prot", "prot/novo/x", "claude/plugins/x", "claude/settings.json", "livre",
+                      "docs/prototype/solto.html"):
+            self.pergunta(self.alvo + "--out " + saida, self.tok + "--out " + saida)
+        self.passa(self.alvo + "--out livre/fotos")  # like /tmp -> /private/tmp
+
+    def test_saida_relativa_sem_cwd_pergunta(self):
+        for cwd, saida, esperado in ((None, "fotos", "perguntar"), (None, self.fotos, None), (self.cwd, "fotos", None)):
+            with self.subTest(cwd=cwd, saida=saida):
+                cmd = self.cap + "http://localhost:1 --out " + saida
+                s = self.rodar("bash", {"tool_name": "Bash", "tool_input": {"command": cmd}, "cwd": cwd})
+                self.assertEqual(self.decisao(s), esperado)
+
+    def test_script_de_fora_pergunta(self):
+        outra = os.path.join(self.tmp, "outra")
+        os.makedirs(os.path.join(outra, "skills", "design", "scripts"))
+        copia = os.path.join(outra, "skills", "design", "scripts", "direcoes.py")
+        open(copia, "w", encoding="utf-8").close()
+        self.pergunta(self.py + sh_path(copia) + " x",
+                      self.py + "skills/design/../design/scripts/direcoes.py x",
+                      self.py + "scripts/direcoes.py x",
+                      self.py + "skills/design/scripts/outro.py x",
+                      "python3 %s/skills/design/scripts/direcoes.py x" % self.raiz,
+                      'sh "%s/scripts/py" "%s/skills/design/scripts/direcoes.py" x' % (sh_path(outra), self.raiz))
+        # with no plugin path in the text the guard never asked: the release itself must say no
+        for cmd in ("sh scripts/py skills/design/scripts/direcoes.py x",
+                    'sh "%s/scripts/py" skills/design/scripts/direcoes.py x' % sh_path(outra)):
+            with self.subTest(cmd=cmd):
+                self.assertFalse(self.libera(cmd))
+
+    def test_symlink_do_plugin_nao_libera(self):
+        link = os.path.join(self.tmp, "atalho")
+        symlink(self.raiz, link, True)
+        self.assertFalse(self.libera('sh "%s/scripts/py" skills/design/scripts/direcoes.py x' % sh_path(link)))
+        # a plugin whose own script, or launcher, is a link to a file outside it
+        for trocado in ("skills/design/scripts/direcoes.py", "scripts/py"):
+            falso = os.path.join(self.tmp, "falso-" + os.path.basename(trocado))
+            for rel in ("skills/design/scripts/direcoes.py", "scripts/py"):
+                p = os.path.join(falso, *rel.split("/"))
+                os.makedirs(os.path.dirname(p))
+                if rel == trocado:
+                    symlink(os.path.join(self.raiz, *rel.split("/")), p)
+                else:
+                    open(p, "w", encoding="utf-8").close()
+            with self.subTest(trocado=trocado):
+                self.assertFalse(self.libera(
+                    'sh "%s/scripts/py" skills/design/scripts/direcoes.py x' % sh_path(falso), falso))
+
+    def libera(self, cmd, raiz=None):
+        import sys
+        from unittest import mock
+        sys.path.insert(0, os.path.dirname(SCRIPT))
+        try:
+            from tuneup import bash_guarda
+        finally:
+            sys.path.pop(0)
+        with mock.patch.object(bash_guarda, "RAIZ_PLUGIN", raiz or bash_guarda.RAIZ_PLUGIN):
+            return bash_guarda.chamada_design(cmd, self.cwd)
+
+    def test_opcoes_perguntam(self):
+        o = "--out " + self.fotos
+        self.pergunta(self.dire, self.dire + "a b", self.dire + "x --out y", self.dire + '""',
+                      self.tok + o + " --x", self.tok + o + " " + o, self.tok + "--out", self.tok + '--out ""',
+                      self.tok + "--ou " + self.fotos, self.tok + "--out=" + self.fotos, self.tok + "--out =ls",
+                      self.tok + o + " outro.md",
+                      self.alvo, self.alvo + "--out", self.alvo + "--out --full-page", self.cap + o,
+                      self.alvo + o + " --allow-remote", self.alvo + o + " --allow", self.alvo + o + " --full",
+                      self.alvo + o + " --full-page --full-page", self.alvo + o + " -- x",
+                      self.alvo + o + " --espera x", self.alvo + o + " --espera-texto")
+
+    def test_composto_pergunta(self):
+        base = self.alvo + "--out " + self.fotos
+        self.pergunta(*[base + x for x in ("; ls", " && ls", " || ls", " | cat", " &", " > x.txt", " < x", "\nls",
+                                           " --espera-texto $(id)", ' --espera-texto "$(id)"',
+                                           ' --espera-texto "$HOME"', " --espera-texto `id`", "/*", "/{a,b}",
+                                           " --espera-texto a\rb")])
+        self.pergunta("PYTHONPATH=/tmp " + base, "env X=1 " + base, "cd /tmp && " + base, "bash -c '%s'" % base,
+                      self.alvo + "--out ~/fotos")
+
+    def test_endereco_de_fora_pergunta(self):
+        self.pergunta(*[self.cap + '"%s" --out %s' % (u, self.fotos) for u in (
+            "https://evil.com", "http://localhost@evil.com", "http://localhost:80@evil.com/", "http://u:p@localhost/",
+            "http://localhost.evil.com", "http://127.0.0.1.evil.com", "//evil.com", "evil.com:80", "evil.com",
+            "http://localhost:80.evil.com", "http://localhost#@evil.com", "http:/evil.com", "http://10.0.0.1",
+            "http://0.0.0.0", "ftp://localhost/x", "file://evil.com/x", "javascript:1", "docs/nao-existe.html", "docs")])
+
+    def test_modos_regras_e_powershell_continuam_valendo(self):
+        ok = self.tok + "--out docs/prototype/index.html"
+        self.assertEqual(self.decisao(self.rodar("bash", {"tool_name": "PowerShell", "tool_input": {"command": ok}})),
+                         "perguntar")
+        for modo in ({"modo_pesquisa": True}, {"modo_conversa": True}):
+            self.sessao(**modo)
+            self.pergunta(ok)
+        self.sessao()
+        os.makedirs(os.path.join(self.cwd, ".tune-up"))
+        cfg = os.path.join(self.cwd, ".tune-up", "config.json")
+        with open(cfg, "w", encoding="utf-8") as f:
+            json.dump({"bash_rules": [{"regex": "tokens_to_css", "acao": "bloquear", "msg": "x"}]}, f)
+        self.confiar(cfg)
+        self.assertEqual(self.bash(ok), "bloquear")
 
 
 if __name__ == "__main__":
