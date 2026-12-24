@@ -99,6 +99,17 @@ class Peso(unittest.TestCase):
         self.assertEqual(o["parada"]["chars"], len("- parada: nunca roda") + 1)
         self.assertNotIn("depois", o)
 
+    def test_short_list_counts_the_rest(self):
+        nomes = ["s%02d" % i for i in range(40)]
+        linhas = ["- %s: %s" % (n, "x" * (400 - 10 * i)) for i, n in enumerate(nomes)]  # heaviest first
+        lista = anexo("skill_listing", isInitial=True, names=nomes, content="\n".join(linhas))
+        self.grava("a.jsonl", [lista] + [assistente("Skill", {"skill": n}) for n in nomes[:10]])
+        r = self.roda()
+        self.assertEqual([i["name"] for i in r["origins"]], nomes[10:30] + nomes[:5])
+        pesos = [round((len(linha) + 1) / 2.3) for linha in linhas]
+        self.assertEqual(r["omitted"], {"count": 15, "tokens": sum(pesos[5:10] + pesos[30:])})
+        self.assertEqual(r["total_tokens"], sum(pesos))
+
     def test_no_transcripts_bad_days_and_broken_package(self):
         r = self.roda()
         self.assertEqual((r["sessions"], r["origins"]), (0, []))

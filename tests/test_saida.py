@@ -100,6 +100,24 @@ class TestCorte(SaidaBase):
         fica, fora = saida.linhas_do_meio("warning a\n" + "erro\n" * 21)
         self.assertEqual((fica, fora), (["erro"] * 20, 1))
 
+    def test_erro_que_cruza_o_corte(self):
+        linha = "ERROR: boom"
+        for onde in (range(3985, 4004), range(15985, 16004)):  # both cuts of a 20,000 text
+            for i in onde:
+                t = "a" * (i - 1) + "\n" + linha + "\n" + "b" * (20000 - i - len(linha) - 1)
+                n = self.novo(self.pos(t))
+                self.assertLessEqual(len(n), 9000)
+                self.assertEqual(n.count(linha), 1, i)  # visible at an end or brought back, never both
+                self.assertIn("(0 linhas de erro fora)", n)
+        meio = "".join("erro %03d\n" % i for i in range(30))  # a full middle: the line at the tail cut is counted
+        t = "a" * 5000 + "\n" + meio
+        t += "b" * (15994 - len(t)) + "\n" + linha + "\n"
+        self.assertIn("(11 linhas de erro fora)", self.novo(self.pos(t + "c" * (20000 - len(t)))))
+
+    def test_linha_unica_mostra_o_erro_escondido(self):
+        t = "erro visivel" + "a" * 9988 + "Traceback" + "b" * 9991
+        self.assertIn("Traceback", self.novo(self.pos(t)))
+
     def test_multibyte_e_crlf(self):
         t = texto(20000).replace("comum de", "ação 🙂é").replace("nada\n", "nada\r\n")
         n = self.novo(self.pos(t))

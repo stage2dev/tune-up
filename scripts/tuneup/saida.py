@@ -39,11 +39,13 @@ def cortavel(d):
         return s
 
 
-def linhas_do_meio(meio):
-    """(lines worth showing, number of error lines left out): errors first, warnings with the room left."""
+def linhas_do_meio(meio, antes=0):
+    """(lines worth showing, number of error lines left out): errors first, warnings with the room left.
+
+    `antes`: characters of the 1st line already in view; an error after them is preferred."""
     fica, resta, fora = [], MEIO_TOTAL, 0
     linhas = meio.split("\n")
-    erros = [(x, RE_ERRO.search(x)) for x in linhas]
+    erros = [(x, RE_ERRO.search(x, 0 if i else antes) or RE_ERRO.search(x)) for i, x in enumerate(linhas)]
     avisos = [(x, RE_WARNING.search(x)) for x, e in erros if not e]
     for grupo, conta in ((erros, 1), (avisos, 0)):
         for x, m in grupo:
@@ -60,7 +62,12 @@ def linhas_do_meio(meio):
 
 
 def encurtar(s, caminho):
-    fica, fora = linhas_do_meio(s[PONTA:-PONTA])
+    # whole lines: one that crosses a cut enters complete, one that ends or starts right at it is already in view
+    fim = len(s) - PONTA
+    ini = PONTA if s[PONTA] == "\n" else s.rfind("\n", 0, PONTA) + 1
+    if s[fim - 1] != "\n":
+        fim = (s + "\n").index("\n", fim)
+    fica, fora = linhas_do_meio(s[ini:fim], PONTA - ini)
     faltam = len(s) - 2 * PONTA - sum(map(len, fica))
     return "".join((s[:PONTA], CORTE, "\n".join(fica) + CORTE if fica else "", s[-PONTA:], "\n",
                     msg("saida_cortada", faltam, fora, caminho)))

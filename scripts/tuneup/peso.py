@@ -12,6 +12,7 @@ from .mensagens import definir_idioma, idioma
 from .preparar_execucao import pasta_claude
 
 CAR_POR_TOKEN = 2.3  # calibrated on real sessions; `/context` is the official number
+SEM_USO, COM_USO = 20, 5  # origins listed of each kind; the rest goes to `omitted`
 CARREGA = ("skill_listing", "agent_listing_delta", "deferred_tools_delta", "mcp_instructions_delta", "instructions")
 TEXTOS = {
     "en": {"unused": "0 uses in %d days, ~%s thousand tokens (estimated)",
@@ -168,8 +169,12 @@ def pesar(pasta, dias, lingua):
                 item["suggestion"] = textos["unused"] % (dias, mil.replace(".", ",") if lingua == "pt-BR" else mil)
         origens.append(item)
     origens.sort(key=lambda i: (i.get("uses") != 0, -i["chars"]))  # unused first, heaviest first
+    parados = sum(i.get("uses") == 0 for i in origens)
+    lista = origens[:parados][:SEM_USO] + origens[parados:][:COM_USO]
+    total = sum(i["tokens"] for i in origens)
     saida = {"days": dias, "sessions": sessoes, "skipped": pulados,
-             "notes": [textos["estimate"], textos["plugin"]], "origins": origens}
+             "notes": [textos["estimate"], textos["plugin"]], "origins": lista, "total_tokens": total,
+             "omitted": {"count": len(origens) - len(lista), "tokens": total - sum(i["tokens"] for i in lista)}}
     if not sessoes:
         saida["message"] = textos["empty"]
     return saida
