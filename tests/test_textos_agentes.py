@@ -78,6 +78,22 @@ class TextosAgentes(unittest.TestCase):
         self.assertIn("LITERALLY", t)
         self.assertIn("never the whole list", t)
 
+    def test_front_items_carry_the_design(self):
+        w = read("templates/work-order.md")
+        for k in ("\nDESIGN: <info.design_doc", "\nSCREEN: ", "carries neither the DESIGN nor the SCREEN line"):
+            self.assertIn(k, w, k)
+        regras = "skills/design/references/regras-de-tela.md"
+        self.assertTrue((ROOT / regras).is_file())
+        r = read("skills/part/review.md")
+        tela = r.split("\n## Screen pass\n")[1].split("\n## ")[0]
+        for k in ("`front`", "before the end review", "capturar.py", "tune-up:visual", "not photographed", regras):
+            self.assertIn(k, tela, k)
+        self.assertIn(regras, w)
+        s = read("skills/part/SKILL.md")
+        for k in ("`info.design_doc`", '"Screen pass"', "BEFORE the end review"):
+            self.assertIn(k, s, k)
+        self.assertIn("`info.design_doc`", read("skills/plan/SKILL.md"))
+
     def test_part_short(self):
         n = len(read("skills/part/SKILL.md").splitlines())
         self.assertLess(n, 100)
@@ -298,11 +314,11 @@ class ComandosDaRevisao(PromptBase):
         raiz = sh_path(str(pathlib.Path(SCRIPT).parent.parent))
         t = read("skills/part/review.md")
         cmds = re.findall(r'^(?:sh|git) .*$', t, re.M)
-        self.assertEqual([re.search(r"rota --part|review-\w+|diff", c).group(0) for c in cmds],
-                         ["diff", "rota --part", "review-save", "review-pending"])
+        self.assertEqual([re.search(r"rota --part|review-\w+|capturar|diff", c).group(0) for c in cmds],
+                         ["diff", "rota --part", "capturar", "review-save", "review-pending"])
         cmds += re.findall(r'`(sh "\$\{CLAUDE_PLUGIN_ROOT\}[^`]*review-pending[^`]*)`', read("skills/part/SKILL.md"))
         cmds += re.findall(r'`(sh "\$\{CLAUDE_PLUGIN_ROOT\}[^`]*review-pending[^`]*)`', read("skills/ship/SKILL.md"))
-        self.assertEqual(len(cmds), 6)
+        self.assertEqual(len(cmds), 7)
         for p in ("src/A.tsx", "src/b c.tsx", "my plans/PROGRESS.md"):  # a real repo: the reading lock applies here
             p = pathlib.Path(self.cwd, p)
             p.parent.mkdir(exist_ok=True)
@@ -311,7 +327,8 @@ class ComandosDaRevisao(PromptBase):
         s = sh_path(self.cwd)
         for c in cmds:
             for a, b in (("${CLAUDE_PLUGIN_ROOT}", raiz), ("<plugin>", raiz), ("<S>", s), ("<R>", s + "/my plans/review-B"),
-                         ("<names>", "src/A.tsx 'src/b c.tsx'"), ("<X>", "B"), ("<base>", "b" * 7)):
+                         ("<names>", "src/A.tsx 'src/b c.tsx'"), ("<X>", "B"), ("<base>", "b" * 7),
+                         ("<local URL or HTML>", "http://localhost:5173/a"), ("<screen>", "home")):
                 c = c.replace(a, b)
             c = re.sub(r"<absolute path of the LOCAL [^>]*>", s + "/my plans/PROGRESS.md", c)
             self.assertNotRegex(c, r"<[a-zA-Z]", c)
