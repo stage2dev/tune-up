@@ -176,25 +176,33 @@ def _luminance(value):
     return 0.2126 * r + 0.7152 * g + 0.0722 * b
 
 
+def contrast_ratio(one, two):
+    """WCAG ratio of two hex colors; None if either is not a hex color."""
+    a, b = _luminance(one), _luminance(two)
+    if a is None or b is None:
+        return None
+    return (max(a, b) + 0.05) / (min(a, b) + 0.05)
+
+
 def contrast_warnings(colors, theme):
     """Warnings for the two text pairs; `colors` is {name: raw value}."""
-    def lum(name):
+    def hex_of(name):
         value = colors.get(name, "")
         for _ in range(len(colors)):  # follow "{colors.x}" chains, never loop
             m = REF.fullmatch(value)
             if not m or not m.group(1).startswith("colors."):
                 break
             value = colors.get(m.group(1)[len("colors."):], "")
-        return _luminance(value)
+        return value
 
     out = []
     for fg, bg in (("text", "surface"), ("surface", "primary")):
-        a, b = lum(fg), lum(bg)
-        if a is None or b is None:
+        a, b = hex_of(fg), hex_of(bg)
+        ratio = contrast_ratio(a, b)
+        if ratio is None:
             out += ["contrast not checked: %s.%s" % (theme, n)
-                    for n, v in ((fg, a), (bg, b)) if v is None]
+                    for n, v in ((fg, a), (bg, b)) if _luminance(v) is None]
             continue
-        ratio = (max(a, b) + 0.05) / (min(a, b) + 0.05)
         if ratio < 4.5:
             out.append("%s: contrast of %s on %s is %.2f:1, below 4.5:1"
                        % (theme, fg, bg, ratio))
