@@ -74,6 +74,8 @@ CATALOG = {
         # pos_bash
         "pr_aberta": "tune-up: PR opened — in the body: SQL→merge→deploy order at the top, what did NOT run "
                      "(CI/tests) and what {owner} tests; update PROGRESS; merging belongs to {owner}.",
+        # saida
+        "saida_cortada": "tune-up: %s characters missing (%s error lines left out); full text in %s, open it with Read",
         # sessao
         "inicio_projeto": "tune-up: project %s — profile at %s (read it before plan, part, investigate, "
                           "ship, migration). Merge: %s.",
@@ -199,6 +201,7 @@ CATALOG = {
                                  "/goal em andamento, não pare: siga até o fim e ofereça depois.",
         "pr_aberta": "tune-up: PR aberta — no corpo: ordem SQL→merge→deploy no topo, o que NÃO rodou "
                      "(CI/testes) e o que {owner} testa; atualize o PROGRESS; o merge fica com {owner}.",
+        "saida_cortada": "tune-up: faltam %s caracteres (%s linhas de erro fora); inteiro em %s, abra com Read",
         "inicio_projeto": "tune-up: projeto %s — perfil em %s (leia antes de plan, part, investigate, "
                           "ship, migration). Merge: %s.",
         "inicio_compact": "tune-up: contexto compactado — antes de continuar confira git status, "

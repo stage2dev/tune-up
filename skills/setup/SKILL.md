@@ -42,6 +42,7 @@ One Bash call, read only: `uname -s; command -v git; sh "${CLAUDE_PLUGIN_ROOT}/s
    - Kinds of use, part 1 (multiSelect): site, landing, automation, game.
    - Kinds of use, part 2 (multiSelect): app, marketing, backend, data.
    - Local checkout of the tune-up source? "No" | "Yes" (the user types the absolute path in Other). Store it as `plugin_source` or `null`.
+4. AskUserQuestion, one question: "Shorten long command outputs?" - `Yes (recommended)` | `No`. Say in one plain sentence: long outputs of commands that worked reach Claude shortened, so the conversation uses less of the limit, and the full text stays in a file Claude can open. Store `trim_output` as `true` only on Yes; No or no answer = `false`.
 
 Language "other": translate the `en` values of `${CLAUDE_PLUGIN_ROOT}/templates/names.json` once into that language (keep `.md`, keep `{X}`, keep the keys `prd` and `agents` as in `en`) and put them in `names_override`.
 
@@ -74,6 +75,7 @@ Build `~/.config/tune-up/user.json` (keep keys the user already had, such as `pr
   "names_override": {},
   "protected_paths": [],
   "tools": {},
+  "trim_output": false,
   "setup_done": false
 }
 ```

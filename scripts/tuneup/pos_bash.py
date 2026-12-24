@@ -4,6 +4,7 @@ import re
 from .bash_parse import comando_simples, segmentos, sem_heredoc
 from .medidor import com_aviso
 from .mensagens import msg
+from .saida import com_corte
 from .sessao import contexto
 
 # ---------------------------------------------------------------- pos_bash
@@ -42,4 +43,7 @@ def aviso_pr(d):
 
 
 def ev_pos_bash(d, cfg):
-    return com_aviso("PostToolUse", d, aviso_pr(d))
+    saida = aviso_pr(d)
+    if not resposta_com_erro(d.get("tool_response")):
+        saida = com_corte(d, saida)
+    return com_aviso("PostToolUse", d, saida)
