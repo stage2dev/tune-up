@@ -6,7 +6,7 @@ function Numero({ valor, rotulo, detalhe }: { valor: number; rotulo: string; det
     <div className="min-w-0">
       <p className="text-2xl font-semibold tabular-nums leading-tight">{valor}</p>
       <p className="text-xs text-[var(--color-text-secondary)]">{rotulo}</p>
-      {detalhe && <p className="text-[11px] text-[var(--color-text-tertiary)]">{detalhe}</p>}
+      {detalhe && <p className="text-xs text-[var(--color-text-tertiary)]">{detalhe}</p>}
     </div>
   );
 }

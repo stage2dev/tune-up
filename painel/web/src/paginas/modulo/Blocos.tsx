@@ -23,7 +23,7 @@ import { montarSeries, type SerieEntrada } from './series';
 
 const COR_TOM: Record<string, string> = {
   bom: 'var(--color-success)',
-  atencao: 'var(--color-attention)',
+  atencao: 'var(--color-attention-text)',
   ruim: 'var(--color-error)',
 };
 const TOM_SELO: Record<string, Tom> = { neutro: 'neutro', bom: 'ok', atencao: 'atencao', ruim: 'erro' };

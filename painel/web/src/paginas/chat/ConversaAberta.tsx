@@ -14,7 +14,7 @@ import { fraseTrabalhando, itensDoPainel, sessaoDaConversa } from './agentesChat
 import { comQueSaiu, grupoDe, GRUPO_CHAT, montarConversa } from './logica';
 import type { SkillsDoPedido } from './useSkillsDoPedido';
 
-const linkDiscreto = 'underline text-[var(--color-text-secondary)] hover:text-[var(--color-text)] disabled:opacity-60';
+const linkDiscreto = 'inline-flex items-center min-h-8 underline text-[var(--color-text-secondary)] hover:text-[var(--color-text)] disabled:opacity-60';
 
 export function ConversaAberta({ id, niveis, skills }: { id: string; niveis: Acao[]; skills: SkillsDoPedido }) {
   const lista = useExecucoes();
@@ -133,9 +133,9 @@ export function ConversaAberta({ id, niveis, skills }: { id: string; niveis: Aca
             {abrir.isPending ? 'abrindo…' : 'abrir no terminal'}
           </button>
           {ativa && (
-            <button type="button" className={linkDiscreto} onClick={() => setConfirmaParar(true)}>
+            <Botao variante="perigo" className="min-h-10 ml-auto" onClick={() => setConfirmaParar(true)}>
               parar
-            </button>
+            </Botao>
           )}
         </div>
         {comando && (

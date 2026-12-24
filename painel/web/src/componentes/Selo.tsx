@@ -40,10 +40,11 @@ interface Props {
 export function Selo({ estado, rotulo, tom }: Props) {
   const [texto, t] = resolver(estado, rotulo, tom);
   const cor = COR[t];
+  const corTexto = t === 'atencao' ? 'var(--color-attention-text)' : cor;
   return (
     <span
       className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-medium whitespace-nowrap"
-      style={{ background: `color-mix(in srgb, ${cor} 15%, transparent)`, color: cor }}
+      style={{ background: `color-mix(in srgb, ${cor} 15%, transparent)`, color: corTexto }}
     >
       <PontoStatus estado={estado} tom={t} />
       {texto}

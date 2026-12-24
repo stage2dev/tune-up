@@ -68,7 +68,7 @@ function Navegacao({ aoEscolher }: { aoEscolher?: () => void }) {
             <span className="flex-1 min-w-0 truncate">{rotulo}</span>
             {!!alertas && alertas > 0 && (
               <span
-                className="shrink-0 min-w-5 h-5 px-1.5 grid place-items-center rounded-full text-xs font-medium bg-[var(--color-attention)] text-[var(--color-on-accent)]"
+                className="shrink-0 min-w-5 h-5 px-1.5 grid place-items-center rounded-full text-xs font-medium bg-[var(--color-attention-text)] text-[var(--color-on-accent)]"
                 aria-label={`${alertas} ${alertas === 1 ? 'alerta' : 'alertas'}`}
               >
                 {alertas}

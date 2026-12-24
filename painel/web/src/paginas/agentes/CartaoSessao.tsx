@@ -52,7 +52,7 @@ function Grupo({ g, chave, agora, rec }: { g: GrupoAgentes; chave: string; agora
               {porFase(g).map((col, i) => (
                 <section key={col.fase} className="rounded-lg border border-[var(--color-border-subtle)] bg-[var(--color-bg-secondary)] p-2 min-w-0" aria-label={`Fase ${col.fase}`}>
                   <header className="flex items-center gap-2 px-1">
-                    <span className="inline-flex items-center justify-center w-5 h-5 rounded-full text-[10px] font-semibold bg-[var(--color-bg-tertiary)] text-[var(--color-text-secondary)] shrink-0">
+                    <span className="inline-flex items-center justify-center w-5 h-5 rounded-full text-xs font-semibold bg-[var(--color-bg-tertiary)] text-[var(--color-text-secondary)] shrink-0">
                       {col.fase === 'Sem fase' ? '–' : i + 1}
                     </span>
                     <span className="text-xs font-semibold truncate flex-1">{col.fase}</span>

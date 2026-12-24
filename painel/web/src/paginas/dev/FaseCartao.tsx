@@ -97,7 +97,7 @@ export function FaseCartao({ fase, acaoRodar, execucoes }: Props) {
           {fase.precisa.length > 0 && (
             <ul className="mt-3 grid grid-cols-1 gap-1 text-xs">
               {fase.precisa.map((q) => (
-                <li key={q.linha} className="text-[var(--color-attention)] break-words">
+                <li key={q.linha} className="text-[var(--color-attention-text)] break-words">
                   Precisa de você{q.parte ? ` (Parte ${q.parte})` : ''}: <span className="text-[var(--color-text)]">{q.texto}</span>
                 </li>
               ))}

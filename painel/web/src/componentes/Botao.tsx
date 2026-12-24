@@ -12,7 +12,7 @@ interface Props extends ButtonHTMLAttributes<HTMLButtonElement> {
 const VARIANTE = {
   primario: 'bg-[var(--color-accent)] text-[var(--color-on-accent)] hover:bg-[var(--color-accent-hover)] border-transparent',
   secundario: 'bg-[var(--color-surface)] text-[var(--color-text)] border-[var(--color-border)] hover:bg-[var(--color-bg-tertiary)]',
-  perigo: 'bg-[var(--color-error)] text-white border-transparent hover:opacity-90',
+  perigo: 'bg-[var(--color-error)] text-[var(--color-on-accent)] border-transparent hover:opacity-90',
   fantasma: 'bg-transparent text-[var(--color-text-secondary)] border-transparent hover:bg-[var(--color-bg-tertiary)] hover:text-[var(--color-text)]',
 } as const;
 

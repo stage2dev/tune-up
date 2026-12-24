@@ -34,7 +34,7 @@ function Balao({ dono, quem, ts, erro, children }: { dono: boolean; quem: string
         }`}
         style={erro ? { boxShadow: 'inset 0 0 0 1px color-mix(in srgb, var(--color-error) 50%, transparent)' } : undefined}
       >
-        <span className={`text-[11px] ${dono ? 'opacity-80' : 'text-[var(--color-text-tertiary)]'}`}>
+        <span className={`text-xs ${dono ? 'opacity-80' : 'text-[var(--color-text-tertiary)]'}`}>
           {quem}
           {hora && ` · ${hora}`}
         </span>
@@ -133,7 +133,7 @@ export function Baloes({ itens, trabalhando, rodape }: Props) {
             <Balao key={it.chave} dono={it.tipo === 'dono'} quem={it.tipo === 'dono' ? 'Você' : 'Claude'} ts={it.ts} erro={it.tipo === 'claude' && it.erro}>
               <TextoFala texto={it.texto} />
               {it.tipo === 'dono' && it.habilidades && (
-                <span className="text-[11px] opacity-80 break-words [overflow-wrap:anywhere]">com: {it.habilidades.join(', ')}</span>
+                <span className="text-xs opacity-80 break-words [overflow-wrap:anywhere]">com: {it.habilidades.join(', ')}</span>
               )}
             </Balao>
           ),

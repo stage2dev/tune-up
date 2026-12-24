@@ -85,7 +85,7 @@ export function PainelAgentes({ id }: { id: string }) {
           {b.titulo && <p className="text-xs font-semibold text-[var(--color-text-secondary)]">{b.titulo}</p>}
           {b.fases.map((f, i) => (
             <div key={f.fase ?? i} className="grid gap-0.5">
-              {f.fase && <p className="text-[11px] uppercase tracking-wide text-[var(--color-text-tertiary)]">{f.fase}</p>}
+              {f.fase && <p className="text-xs uppercase tracking-wide text-[var(--color-text-tertiary)]">{f.fase}</p>}
               <ul className="ag-arvore">
                 {f.arvore.map((n) => <NoAgente key={n.agente.id} no={n} agora={agora} />)}
               </ul>

@@ -53,7 +53,7 @@ export default function Modulo() {
   return (
     <Pagina titulo={m.titulo} subtitulo={m.gerado_em ? `Atualizado em ${dataHora(m.gerado_em)}.` : undefined}>
       {q.isError && (
-        <p role="status" className="mb-3 text-xs text-[var(--color-attention)]">
+        <p role="status" className="mb-3 text-xs text-[var(--color-attention-text)]">
           Não foi possível atualizar. Mostrando o que já estava na tela.{' '}
           <button type="button" className="underline" onClick={() => void q.refetch()}>Tentar de novo</button>
         </p>
