@@ -141,6 +141,9 @@ def ev_inicio(d, cfg):
     from .mensagens import dono, idioma, msg
     from .usuario import ler_usuario
     limpar_sessoes_velhas()
+    if d.get("source") in ("compact", "clear"):
+        from .medidor import esquecer
+        esquecer(d.get("session_id"))
     linhas = []
     if d.get("source") == "startup":
         usuario, existe = ler_usuario()

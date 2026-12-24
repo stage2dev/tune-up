@@ -1,6 +1,7 @@
 """tune-up: intenção do prompt (pesquisa, autorização, segredos, regra nova) e evento prompt."""
 import re
 from bisect import bisect_left
+from .medidor import com_aviso
 from .mensagens import msg
 from .sessao import contexto, gravar_sessao, ler_sessao, log_erro
 
@@ -40,7 +41,7 @@ RE_TASK_NOTIF = re.compile(r"<task-notification\b[^>]*>.*?(</task-notification>|
 # event header, teammate header (`[Orca: ... not your owner.]`; "from your owner" is the owner) or the preamble of a worker spec
 RE_ORCA_CORREIO = re.compile(r"[\u2500-\u257f][^\S\n]*From[^\S\n]*:|\[Orca event:|\bnot your owner\.\]", re.I)
 RE_ORCA_WORKER = re.compile(r"\byou\s+are\s+a\s+dispatched\s+worker\b", re.I)
-RE_PARTE_WORKER = re.compile(r"^[^\S\n]*tune-up-part-worker:[^\S\n]*\d+[^\S\n]+\w+[^\S\n]*$", re.M | re.I)
+RE_PARTE_WORKER = re.compile(r"^[^\S\n]*tune-up-part-worker:[^\S\n]*[\w.-]+[^\S\n]+\w+[^\S\n]*$", re.M | re.I)
 RE_ROTULO = re.compile(r"^\s*[\wÀ-ú]+:\s")
 # linha que cita outra pessoa/sistema: "the customer wrote: ...", "Customer says - ...", "o log diz: ..."
 RE_CITACAO = re.compile(r"^[^\n]{0,80}?\b(wrote|writes|said|says|disse|diz|escreveu|falou|fala)\s*[:\-\u2013\u2014]", re.I)
@@ -275,7 +276,7 @@ def aprender(prompt, voz_i):
 def ev_prompt(d, cfg):
     prompt = d.get("prompt") or ""
     if not isinstance(prompt, str):
-        return None
+        return com_aviso("UserPromptSubmit", d, None)
     sid = d.get("session_id")
     pid = d.get("prompt_id")
     voz = fala_do_dono(prompt)
@@ -337,4 +338,4 @@ def ev_prompt(d, cfg):
             gravar_sessao(sid, estado)
         except Exception as e:
             log_erro("prompt", "gravar_sessao failed: %r" % (e,))
-    return contexto("UserPromptSubmit", linhas) if linhas else None
+    return com_aviso("UserPromptSubmit", d, contexto("UserPromptSubmit", linhas) if linhas else None)

@@ -65,6 +65,12 @@ CATALOG = {
         "segredo": "tune-up: a secret was pasted in this prompt — never repeat it, never save it in a "
                    "file, memory or PR; remind {owner} to rotate it at the end.",
         "regra_nova": "tune-up: looks like a new rule — record it with /tune-up:learn (memory + plugin).",
+        # medidor
+        "conversa_cheia": "tune-up: this conversation is getting big (over %s thousand tokens). Each reply now uses more "
+                          "of your limit. When this subject is done, start a new conversation.",
+        "conversa_cheia_claude": "tune-up: the conversation is over %s thousand tokens. At the next natural stop, offer "
+                                 "{owner} /tune-up:handoff to go on in a new conversation. With a Part or a /goal in "
+                                 "progress, do not stop: go on to the end and offer it then.",
         # pos_bash
         "pr_aberta": "tune-up: PR opened — in the body: SQL→merge→deploy order at the top, what did NOT run "
                      "(CI/tests) and what {owner} tests; update PROGRESS; merging belongs to {owner}.",
@@ -185,6 +191,12 @@ CATALOG = {
         "segredo": "tune-up: há segredo colado neste prompt — nunca repita, nunca grave em "
                    "arquivo, memória ou PR; lembre {owner} de rotacionar no fim.",
         "regra_nova": "tune-up: parece regra nova — registre com /tune-up:learn (memória + plugin).",
+        # medidor
+        "conversa_cheia": "tune-up: esta conversa está ficando grande (mais de %s mil tokens). Cada resposta agora gasta "
+                          "mais do seu limite. Quando terminar este assunto, comece uma conversa nova.",
+        "conversa_cheia_claude": "tune-up: a conversa passou de %s mil tokens. Na próxima parada natural, fale com "
+                                 "{owner} e ofereça o /tune-up:handoff para continuar numa conversa nova. Com uma Parte ou um "
+                                 "/goal em andamento, não pare: siga até o fim e ofereça depois.",
         "pr_aberta": "tune-up: PR aberta — no corpo: ordem SQL→merge→deploy no topo, o que NÃO rodou "
                      "(CI/testes) e o que {owner} testa; atualize o PROGRESS; o merge fica com {owner}.",
         "inicio_projeto": "tune-up: projeto %s — perfil em %s (leia antes de plan, part, investigate, "
