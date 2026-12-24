@@ -1,7 +1,7 @@
 // Funcoes puras da caixa de baixo da conversa e das perguntas com opcoes (testadas em caixa.test.ts).
 import type { EstadoExecucao, PerguntaChat } from '../../api/tipos';
 
-export type ModoCaixa = 'responder' | 'interromper' | 'parar' | 'esperando' | 'comecando' | 'ocupado' | 'fechada' | 'sumiu';
+export type ModoCaixa = 'responder' | 'interromper' | 'parar' | 'esperando' | 'comecando' | 'bloqueada' | 'ocupado' | 'fechada' | 'sumiu';
 
 export interface EstadoCaixa {
   modo: ModoCaixa;
@@ -26,12 +26,24 @@ export interface SituacaoCaixa {
   temPergunta?: boolean;
   /** A espera e um pedido preso no terminal (permissao): escrever aqui cancela o pedido, nao aprova. */
   espera_terminal?: boolean;
+  /** Codigo do servidor para a caixa fechada. */
+  motivo_fechada?: string;
 }
+
+const NAO_ACEITA = 'Esta conversa não aceita resposta. Comece uma nova.';
+/** codigo -> [com a sessao trabalhando ou esperando, com a vez terminada]. */
+const MOTIVOS: Record<string, [string, string]> = {
+  sem_sessao: ['', 'O Claude já encerrou esta conversa. Comece uma nova.'],
+  sem_lista: ['Não consegui perguntar ao Claude como está esta conversa. Espere um pouco: a tela tenta de novo sozinha.', 'Não consegui perguntar ao Claude como está esta conversa. Espere um pouco: a tela tenta de novo sozinha.'],
+  sandbox: ['Esta conversa roda em modo protegido e não recebe mensagens. Espere terminar ou comece uma nova.', 'Esta conversa roda em modo protegido e não aceita resposta. Comece uma nova.'],
+  regras: ['As regras das telas mudaram depois que esta conversa começou. Espere terminar e comece uma nova.', 'As regras das telas mudaram depois que esta conversa começou. Comece uma nova.'],
+};
 
 /**
  * O que a caixa mostra. `pode_responder` vence sempre (em qualquer estado, inclusive precisa_de_voce com
  * pergunta escrita): caixa normal, sem interromper. `interromper: true` so com pode_responder false e
- * pode_interromper true. `pode_interromper` ausente (servidor antigo) = 'ocupado', nunca "comecando" para sempre.
+ * pode_interromper true. `pode_interromper` ausente (servidor antigo) = 'ocupado'; "comecando"
+ * so com o motivo 'sem_sessao'.
  */
 export function estadoCaixa(sit: SituacaoCaixa, textoVazio: boolean): EstadoCaixa {
   const { estado, pode_responder: podeResponder, pode_interromper: podeInterromper } = sit;
@@ -50,7 +62,11 @@ export function estadoCaixa(sit: SituacaoCaixa, textoVazio: boolean): EstadoCaix
   if (estado === 'sumiu') return { ...base, modo: 'sumiu', placeholder: 'Esta conversa acabou.' };
   if (estado === 'rodando' || estado === 'precisa_de_voce') {
     if (podeInterromper === undefined) return { ...base, modo: 'ocupado', placeholder: 'O Claude está trabalhando…' };
-    if (!podeInterromper) return { ...base, modo: 'comecando', placeholder: 'começando…' };
+    if (!podeInterromper) {
+      if (sit.motivo_fechada === 'sem_sessao') return { ...base, modo: 'comecando', placeholder: 'começando…' };
+      const dica = MOTIVOS[sit.motivo_fechada ?? '']?.[0] || 'Não dá para escrever agora. Espere o Claude terminar ou comece uma conversa nova.';
+      return { ...base, modo: 'bloqueada', dica, placeholder: 'Não dá para escrever agora.' };
+    }
     if (estado === 'precisa_de_voce') {
       if (sit.espera_terminal) {
         return {
@@ -76,7 +92,8 @@ export function estadoCaixa(sit: SituacaoCaixa, textoVazio: boolean): EstadoCaix
     };
   }
   // terminou | parada sem pode_responder
-  return { ...base, modo: 'fechada', placeholder: 'Esta conversa não aceita resposta. Comece uma nova.' };
+  const dica = MOTIVOS[sit.motivo_fechada ?? '']?.[1] ?? null;
+  return { ...base, modo: 'fechada', dica, placeholder: dica ? 'Comece uma conversa nova.' : NAO_ACEITA };
 }
 
 // ---------------------------------------------------------------- perguntas com opcoes

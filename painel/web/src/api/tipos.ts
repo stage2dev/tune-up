@@ -69,6 +69,8 @@ export interface Execucao {
   pode_responder?: boolean;
   /** true quando a sessao trabalha ou espera e da para mandar com `interromper: true`. */
   pode_interromper?: boolean;
+  /** Codigo do porque nao da para escrever (servidor antigo nao manda). Ver contrato/api.d.ts. */
+  motivo_fechada?: string;
   /** Espera presa no terminal (pedido de permissao): mandar mensagem cancela o pedido, nao aprova. */
   espera_terminal?: boolean;
   /** Opcoes da pergunta que a sessao escreveu (so com pode_responder). */

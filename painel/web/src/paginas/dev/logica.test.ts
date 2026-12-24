@@ -45,12 +45,13 @@ describe('fases', () => {
 describe('pre-requisito da Parte', () => {
   const partes = (fechadas: string) => [...'ABCDEF'].map((id) => ({ id, status: fechadas.includes(id) ? ('fechada' as const) : ('pendente' as const) }));
   const confira = { nota: 'confira se a PR entrou' };
+  const junto = (t: string) => ({ nota: `confira se a PR entrou · Pré-requisito: ${t}` });
   const celulas: [string, object, object][] = [
     ['nenhum; Bruno presente', {}, {}],
     ['nenhum', {}, {}],
-    ['B e C mergeadas (não precisa instalar)', confira, confira],
-    ['B, C e F mergeadas e plugin 2.35.1 instalado', { bloqueio: 'espera a Parte F' }, confira],
-    ['Parts B, C and F merged and plugin 2.35.1 installed', { bloqueio: 'espera a Parte F' }, confira],
+    ['B e C mergeadas (não precisa instalar)', junto('B e C mergeadas (não precisa instalar)'), junto('B e C mergeadas (não precisa instalar)')],
+    ['B, C e F mergeadas e plugin 2.35.1 instalado', { bloqueio: 'espera a Parte F' }, junto('B, C e F mergeadas e plugin 2.35.1 instalado')],
+    ['Parts B, C and F merged and plugin 2.35.1 installed', { bloqueio: 'espera a Parte F' }, junto('Parts B, C and F merged and plugin 2.35.1 installed')],
     ['B and F closed', { bloqueio: 'espera a Parte F' }, confira],
     ['**Parte F**', { bloqueio: 'espera a Parte F' }, confira],
   ];
@@ -69,9 +70,9 @@ describe('pre-requisito da Parte', () => {
     ['nenhum; roda antes da Parte C', 'B', '1', '', {}],
     ['none (can run in parallel with Part A)', 'B', '1', '', {}],
     ['independe da Parte A', 'B', '1', '', texto('independe da Parte A')],
-    ['B mergeada, em paralelo com a Parte C', 'D', '1', 'B', confira],
+    ['B mergeada, em paralelo com a Parte C', 'D', '1', 'B', junto('B mergeada, em paralelo com a Parte C')],
     ['B mergeada, em paralelo com a Parte C', 'D', '1', '', { bloqueio: 'espera a Parte B' }],
-    ['A mergeada (depois a Parte C usa)', 'B', '1', 'A', confira],
+    ['A mergeada (depois a Parte C usa)', 'B', '1', 'A', junto('A mergeada (depois a Parte C usa)')],
     ['Parte A fechada', 'A', '1', '', texto('Parte A fechada')],
     [C_204, 'D', '206', 'ABC', texto(C_204)],
     [D_203, 'E', '206', 'ABC', { bloqueio: 'espera a Parte D' }],
@@ -81,6 +82,11 @@ describe('pre-requisito da Parte', () => {
     ['177 Parte D em prod', 'F', '178', '', texto('177 Parte D em prod')],
     ['Part B of phase 197 closed', 'D', '198', '', texto('Part B of phase 197 closed')],
     ['Parte A da 197 fechada', 'B', '197', '', { bloqueio: 'espera a Parte A' }],
+    ['B antes; A mergeada', 'C', '1', 'A', junto('B antes; A mergeada')],
+    ['A mergeada; roda depois da C', 'B', '1', 'A', junto('A mergeada; roda depois da C')],
+    ['A+B mergeadas', 'C', '1', 'AB', junto('A+B mergeadas')],
+    ['A / B mergeadas', 'C', '1', 'AB', junto('A / B mergeadas')],
+    ['Parts A and B merged.', 'C', '1', 'AB', confira],
   ];
   it.each(reais)('%s (Parte %s da %s, fechadas: %s)', (celula, propria, numero, fechadas, esperado) => {
     expect(lerPrerequisito(celula, partes(fechadas), propria, numero)).toEqual(esperado);

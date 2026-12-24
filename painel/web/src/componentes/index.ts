@@ -8,3 +8,4 @@ export { Esqueleto, EsqueletoPagina } from './Esqueleto';
 export { EstadoVazio } from './EstadoVazio';
 export { PontoStatus, Selo } from './Selo';
 export { Pagina } from './Pagina';
+export { AvisosTecnicos, Detalhes, ehTecnico } from './Detalhes';

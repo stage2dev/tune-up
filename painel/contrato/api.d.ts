@@ -221,6 +221,10 @@ export interface Execucao {
   /** true quando a sessão trabalha ou espera (rodando / precisa_de_voce) e dá para mandar mensagem com
    *  `interromper: true`: a vez dela para (como um Esc) e a mensagem entra na mesma conversa. */
   pode_interromper: boolean;
+  /** Por que não dá para escrever ('' quando `pode_responder` ou `pode_interromper` pode valer): 'sem_sessao'
+   *  (a sessão ainda não apareceu em `claude agents`, ou saiu da lista), 'sem_lista' (o CLI não respondeu),
+   *  'sandbox', 'regras' (as regras de negar mudaram). Só o código: nunca caminho nem erro cru. */
+  motivo_fechada: string;
   /** Pergunta de múltipla escolha que a sessão quis fazer. Nos níveis do chat o AskUserQuestion é barrado
    *  (a sessão não fica presa no terminal): ela escreve a pergunta como texto e termina a vez, e o painel
    *  guarda as opções aqui (texto mascarado como o resto; vale só para a vez atual). Só vem quando `pode_responder` (o estado costuma ser precisa_de_voce); some quando

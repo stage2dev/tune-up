@@ -74,7 +74,16 @@ export default function Fases() {
       </label>
       <AvisosDoLeitor avisos={e.avisos} />
       {nada ? (
-        <EstadoVazio titulo={buscando ? 'Nenhuma fase encontrada' : 'Ainda não há fases'} texto={buscando ? 'Tente outro número ou outra palavra.' : undefined} />
+        <EstadoVazio
+          titulo={buscando ? 'Nenhuma fase encontrada' : 'Ainda não há fases'}
+          texto={buscando ? 'Tente outro número ou outra palavra.' : 'Uma Fase é um trabalho grande dividido em Partes, que o Claude faz uma de cada vez.'}
+        >
+          {buscando ? (
+            <Botao variante="secundario" onClick={() => setBusca('')}>Limpar a busca</Botao>
+          ) : (
+            <Botao disabled={!planejar} onClick={() => setDialogo('planejar')}>Planejar a primeira Fase</Botao>
+          )}
+        </EstadoVazio>
       ) : (
         <div className="grid grid-cols-1 gap-5">
           <div className="grid grid-cols-1 gap-3">{g.abertas.map(cartao)}</div>

@@ -20,7 +20,7 @@ export function Compositor({ exec, aoParar, skills }: { exec: Execucao; aoParar:
   const [texto, setTexto] = useState('');
   const [erro, setErro] = useState<string | null>(null);
   const limpo = texto.trim();
-  const c = estadoCaixa({ estado: exec.estado, pode_responder: exec.pode_responder, pode_interromper: exec.pode_interromper, temPergunta: !!exec.pergunta, espera_terminal: exec.espera_terminal }, !limpo);
+  const c = estadoCaixa({ estado: exec.estado, pode_responder: exec.pode_responder, pode_interromper: exec.pode_interromper, temPergunta: !!exec.pergunta, espera_terminal: exec.espera_terminal, motivo_fechada: exec.motivo_fechada }, !limpo);
 
   const mandar = (t: string, limparCaixa: boolean) => {
     if (!t || responder.isPending) return;

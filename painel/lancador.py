@@ -27,7 +27,7 @@ import modulos
 import teto
 import trabalho
 import vagas
-from estado_exec import GRACA, OCIOSO, mapear_estado  # noqa: F401
+from estado_exec import GRACA, OCIOSO, mapear_estado, motivo_fechada  # noqa: F401
 from modelos import Modelos
 import pergunta
 from pergunta import PERGUNTA_VALE  # noqa: F401
@@ -174,7 +174,7 @@ class Lancador:
                    comando_attach=self.comando_attach(reg["id"], reg), modelo=reg.get("modelo") or "",
                    esforco=reg.get("esforco") or "", pode_responder=responde, habilidades=reg.get("habilidades") or [],
                    # mandar mensagem com a sessão trabalhando ou esperando: para a vez dela e continua na mesma sessão
-                   pode_interromper=acorda and estado in ATIVOS)
+                   pode_interromper=acorda and estado in ATIVOS, motivo_fechada=motivo_fechada(acorda, reg, agentes, linha, RE_SESSAO.match(sid)))
         # Espera presa no terminal (pedido de permissão): escrever no chat cancela o pedido, não o responde.
         out["espera_terminal"] = bool(estado == "precisa_de_voce" and not perguntou
                                       and linha is not None and linha.get("waitingFor"))

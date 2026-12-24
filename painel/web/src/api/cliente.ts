@@ -19,7 +19,7 @@ export class ErroApi extends Error {
   }
 }
 
-const MSG_SEM_SERVIDOR = 'Não consegui falar com o painel. Ele está ligado?';
+export const MSG_SEM_SERVIDOR = 'Não consegui falar com o painel. Ele está ligado?';
 
 let sessaoEmCache: Promise<Sessao> | null = null;
 

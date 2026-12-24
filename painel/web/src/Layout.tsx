@@ -25,12 +25,20 @@ const ABAS_TRABALHO: AbaDePagina[] = [
   { para: '/acompanhamento', rotulo: 'Acompanhamento' },
 ];
 
+/** Nome do projeto; com erro e sem nunca ter lido, nenhum (nao troca para o nome padrao). */
+function useNome(): string {
+  const estado = useEstado();
+  const semServidor = useSessao().isError;
+  return !estado.data && (semServidor || estado.isError || estado.errorUpdatedAt > 0) ? '' : nomeDoProjeto(estado.data);
+}
+
 function Navegacao({ aoEscolher }: { aoEscolher?: () => void }) {
   const { pathname } = useLocation();
   const estado = useEstado();
   const execucoes = useExecucoes();
   const modulos = useModulos();
   const atual = lugarDoCaminho(pathname);
+  const nomeMenu = useNome();
   // so conta depois que as duas respostas chegaram: numero pela metade nao
   const esperando =
     estado.isPending || execucoes.isPending
@@ -44,7 +52,7 @@ function Navegacao({ aoEscolher }: { aoEscolher?: () => void }) {
           <Zap size={16} aria-hidden="true" />
         </span>
         <div className="min-w-0 leading-tight">
-          <p className="text-sm font-semibold truncate">{nomeDoProjeto(estado.data)}</p>
+          <p className="text-sm font-semibold truncate">{nomeMenu}</p>
           <p className="text-xs text-[var(--color-text-secondary)] truncate">Painel</p>
         </div>
       </div>
@@ -92,12 +100,11 @@ export function Layout() {
   const [aberto, setAberto] = useState(false);
   const { pathname } = useLocation();
   const sessao = useSessao();
-  const estado = useEstado();
   useAvisoDeFim();
 
-  const nome = nomeDoProjeto(estado.data);
+  const nome = useNome();
   useEffect(() => {
-    document.title = `Painel ${nome}`;
+    document.title = `Painel ${nome}`.trim();
   }, [nome]);
   useEffect(() => setAberto(false), [pathname]);
   useEffect(() => {
@@ -148,7 +155,7 @@ export function Layout() {
           >
             <Menu size={20} aria-hidden="true" />
           </button>
-          <span className="text-sm font-semibold">{nomeDoProjeto(estado.data)}</span>
+          <span className="text-sm font-semibold">{nome}</span>
         </header>
 
         {/* aviso de servidor fora do ar: so depois de a tentativa falhar */}

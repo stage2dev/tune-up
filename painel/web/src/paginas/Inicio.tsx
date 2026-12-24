@@ -2,9 +2,10 @@
 // Bloco sem nada para mostrar nao aparece.
 import { Link } from 'react-router';
 import { ArrowRight } from 'lucide-react';
+import { MSG_SEM_SERVIDOR } from '../api/cliente';
 import { useEstado, useExecucoes } from '../api/ganchos';
 import type { Execucao } from '../api/tipos';
-import { Cartao, Erro, EsqueletoPagina, Selo } from '../componentes';
+import { Botao, Cartao, Erro, EsqueletoPagina, EstadoVazio, Selo } from '../componentes';
 import { AvisosDoLeitor } from './dev/AvisosDoLeitor';
 import { juntarPrecisa, lerEstado } from './dev/logica';
 import { comecoDoPedido, destinoDaExecucao, grupoDe, GRUPO_CHAT } from './chat/logica';
@@ -33,7 +34,7 @@ function Linha({ e }: { e: Execucao }) {
   );
 }
 
-export default function Inicio() {
+export default function Inicio({ aoPedir }: { aoPedir?: () => void }) {
   const estado = useEstado();
   const execucoes = useExecucoes();
 
@@ -54,8 +55,9 @@ export default function Inicio() {
 
   return (
     <>
-      {erroEstado && <Erro erro={erroEstado} aoTentar={() => void estado.refetch()} />}
-      {(execucoes.isError || semExecucoes) && (
+      {erroEstado && <Erro erro={erroEstado} aoTentar={() => (void estado.refetch(), void execucoes.refetch())} />}
+      {/* sem servidor as duas leituras caem juntas: um aviso so */}
+      {(execucoes.isError || semExecucoes) && erroEstado?.message !== MSG_SEM_SERVIDOR && (
         <Erro erro={new Error('Não consegui ver as execuções agora. O que está rodando pode não aparecer aqui.')} aoTentar={() => void execucoes.refetch()} />
       )}
 
@@ -125,6 +127,12 @@ export default function Inicio() {
             ))}
           </ul>
         </Cartao>
+      )}
+
+      {aoPedir && e && !erroEstado && !execucoes.isError && !semExecucoes && e.fases.length + exec.length + precisa.length + prsAbertas.length === 0 && (
+        <EstadoVazio titulo="Nada por aqui ainda" texto="Faça o primeiro pedido: o que o Claude estiver fazendo aparece aqui embaixo.">
+          <Botao onClick={aoPedir}>Escrever o primeiro pedido</Botao>
+        </EstadoVazio>
       )}
 
       {e && <AvisosDoLeitor avisos={e.avisos} />}

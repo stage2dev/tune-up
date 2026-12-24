@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { ArrowLeft, Copy, SquareTerminal, StopCircle, Clock } from 'lucide-react';
 import { useAbrirNoTerminal, useEventos, useExecucoes, useModulos, usePararExecucao } from '../../api/ganchos';
-import { Botao, Cartao, Dialogo, Erro, EsqueletoPagina, EstadoVazio, Pagina, Selo, useAvisos } from '../../componentes';
+import { Botao, Cartao, Detalhes, Dialogo, Erro, EsqueletoPagina, EstadoVazio, Pagina, Selo, useAvisos } from '../../componentes';
 import { LinhaDoTempo } from './LinhaDoTempo';
 import { emAndamento, estadoEmPalavras, moduloDaExecucao, paraMs, tempoDecorrido, ultimoSinal } from './logica';
 import { useAgora } from './useAgora';
@@ -80,10 +80,12 @@ export default function ExecucaoDetalhe() {
           </Botao>
         )}
       </div>
-      <div className="mt-3 flex items-center gap-2 min-w-0">
+      <Detalhes aberto={!!comando} className="mt-1">
+      <div className="flex w-full items-center gap-2 min-w-0">
         <code className="flex-1 min-w-0 truncate rounded bg-[var(--color-bg-tertiary)] px-2 py-1 text-xs font-mono select-all">{cmd}</code>
         <Botao variante="fantasma" className="h-8 px-2" aria-label="Copiar comando" onClick={copiar} icone={<Copy size={14} aria-hidden="true" />} />
       </div>
+      </Detalhes>
     </Cartao>
   );
 
@@ -116,10 +118,9 @@ export default function ExecucaoDetalhe() {
         </div>
       )}
       {mod ? (
-        <details className="mb-4 text-sm">
-          <summary className="cursor-pointer text-[var(--color-text-secondary)]">Detalhes técnicos</summary>
-          <div className="mt-2">{controles}</div>
-        </details>
+        <Detalhes resumo="Detalhes técnicos" className="mb-4">
+          <div className="w-full">{controles}</div>
+        </Detalhes>
       ) : (
         controles
       )}

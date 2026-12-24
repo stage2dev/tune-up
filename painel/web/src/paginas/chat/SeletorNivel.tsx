@@ -1,6 +1,7 @@
 // Cartoes de nivel do pedido. O escolhido mostra a descricao e "quem vai trabalhar".
 import { Loader2, Users } from 'lucide-react';
 import type { Acao, StatusModelo } from '../../api/tipos';
+import { Detalhes } from '../../componentes';
 import { quemVaiTrabalhar } from './logica';
 
 interface Props {
@@ -39,18 +40,20 @@ export function SeletorNivel({ niveis, escolhido, aoEscolher, status }: Props) {
       {atual && quem && (
         <div className="rounded-lg bg-[var(--color-bg-tertiary)] px-3 py-2 text-sm grid gap-1">
           {atual.descricao && <p className="break-words">{atual.descricao}</p>}
-          <p className="flex items-start gap-1.5 text-xs text-[var(--color-text-secondary)]">
-            {quem.conferindo ? (
-              <Loader2 size={13} className="anim-girar shrink-0 mt-px" aria-hidden="true" />
-            ) : (
-              <Users size={13} className="shrink-0 mt-px" aria-hidden="true" />
-            )}
-            <span className="break-words">
-              <span className="sr-only">Quem vai trabalhar: </span>
-              {quem.texto}
-            </span>
-          </p>
-          {quem.aviso && <p className="text-xs text-[var(--color-text-secondary)] break-words">{quem.aviso}</p>}
+          <Detalhes>
+            <p className="flex items-start gap-1.5 text-xs text-[var(--color-text-secondary)]">
+              {quem.conferindo ? (
+                <Loader2 size={13} className="anim-girar shrink-0 mt-px" aria-hidden="true" />
+              ) : (
+                <Users size={13} className="shrink-0 mt-px" aria-hidden="true" />
+              )}
+              <span className="break-words">
+                <span className="sr-only">Quem vai trabalhar: </span>
+                {quem.texto}
+              </span>
+            </p>
+            {quem.aviso && <p className="text-xs text-[var(--color-text-secondary)] break-words">{quem.aviso}</p>}
+          </Detalhes>
         </div>
       )}
     </div>

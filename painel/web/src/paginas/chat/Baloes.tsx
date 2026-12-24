@@ -4,7 +4,7 @@ import { useCallback, useLayoutEffect, useRef, useState, type ReactNode } from '
 import { AlertTriangle, ArrowDown, ChevronRight, Wrench } from 'lucide-react';
 import type { EventoExecucao } from '../../api/tipos';
 import { estaNoFim, horaDoEvento } from '../dev/logica';
-import { descreverEvento, pedacosDoTexto, ultimaAcao, type ItemConversa } from './logica';
+import { descreverEvento, pedacosDoTexto, type ItemConversa } from './logica';
 
 function TextoFala({ texto }: { texto: string }) {
   return (
@@ -69,7 +69,6 @@ function Atividade({ eventos, erros, ativa }: { eventos: EventoExecucao[]; erros
             {erros} com erro
           </span>
         )}
-        <span className="min-w-0 truncate text-[var(--color-text-tertiary)]">· {ultimaAcao(eventos)}</span>
       </summary>
       <ul className="mt-1 grid gap-1 rounded-md border border-[var(--color-border)] p-2">
         {eventos.map((ev) => (

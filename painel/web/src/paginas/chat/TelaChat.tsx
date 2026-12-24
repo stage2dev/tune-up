@@ -62,7 +62,7 @@ export default function TelaChat() {
         texto="Este painel não trouxe nenhum tipo de pedido para o chat. Atualize o painel para a versão nova e abra esta página de novo."
       />,
     );
-  } else centro = <NovaConversa niveis={niveis} skills={skills} abaixo={<Inicio />} />;
+  } else centro = <NovaConversa niveis={niveis} skills={skills} abaixo={<Inicio aoPedir={() => document.querySelector<HTMLTextAreaElement>('textarea[aria-label="Escreva o seu pedido"]')?.focus()} />} />;
 
   return (
     <div className="h-full flex min-w-0">

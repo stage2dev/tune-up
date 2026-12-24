@@ -104,6 +104,8 @@ const RE_COM_FASE = [
 // Mencao que nao e espera: entre parenteses, ou "em paralelo com", "antes da", "independe da" ate o fim da frase.
 const RE_NAO_ESPERA = /\([^()]*\)|\b(?:paralel|parallel|junto com|independ|antes d|before\s|n[ãa]o depende|not depend)[^;,.]*/gi;
 
+const RE_SO_FEITAS = new RegExp(String.raw`^(?:${PARTE})?${lista(ID)}(?:\s+(?:[Mm]ergead[ao]s?|[Ff]echad[ao]s?|[Mm]erged|[Cc]losed))?\.?$`);
+
 /** Le o pre-requisito contra as Partes da fase. So bloqueia outra Parte que existe na fase e segue aberta. */
 export function lerPrerequisito(
   texto: string | null | undefined,
@@ -126,7 +128,9 @@ export function lerPrerequisito(
   if (abertas.length === 1) return { bloqueio: `espera a Parte ${abertas[0]}` };
   if (abertas.length) return { bloqueio: `espera as Partes ${abertas.slice(0, -1).join(', ')} e ${abertas[abertas.length - 1]}` };
   const tudoLido = citados.size > 0 && achadas.length === citados.size && destaFase === limpo;
-  return { nota: tudoLido ? 'confira se a PR entrou' : `Pré-requisito: ${texto}` };
+  if (!tudoLido) return { nota: `Pré-requisito: ${texto}` };
+  // alem de "ids + mergeadas/fechadas" ha mais coisa (antes, depois, A+B, parenteses): mostra a celula junto
+  return { nota: RE_SO_FEITAS.test(limpo) ? 'confira se a PR entrou' : `confira se a PR entrou · Pré-requisito: ${texto}` };
 }
 
 // ---------------------------------------------------------------- execucoes
