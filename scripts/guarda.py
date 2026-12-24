@@ -72,6 +72,8 @@ except BaseException as _e:
         print('{"ok": false, "lens_ran": false, "error": "import failed"}')
     if sys.argv[1:2] == ["review-pending"]:  # fail-closed: ship stops
         print('{"pending": true, "lines": [], "error": "import failed"}')
+    if sys.argv[1:2] == ["room"]:  # one Part, and only when it is certain that none is running
+        print('{"open": %d, "fits": 1, "error": "import failed"}' % (sys.argv[2:] in ([], ["--running", "0"])))
     sys.exit(0)  # pacote quebrado: fail-open, não decide nada
 
 

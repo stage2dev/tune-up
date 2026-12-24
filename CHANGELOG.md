@@ -7,7 +7,7 @@ Every new rule goes in through `/tune-up:learn`: memory + a change here + a test
 Parts side by side inside Orca.
 
 - `/tune-up:plan` cuts the Parts in rounds: a small base Part with what the others share, then one Part per independent group of files, then only what needs several of them. The Parts table has a Round column.
-- `/tune-up:phase` opens several Orca workers at once, as many as the free memory allows: new `guarda.py room --running N` (macOS, Linux, Windows) keeps 2 GB for the owner and counts 3 GB per Part, never more Parts than half the cores; under memory pressure or on any error it opens nothing new. Other conditions: prerequisites merged, no file in common with a Part not merged yet, at most one with a migration. A number in the request is a ceiling. In an older plan the phase chat works out the rounds.
+- `/tune-up:phase` opens several Orca workers at once, as many as the free memory allows: new `guarda.py room --running N` (macOS, Linux, Windows) keeps 1 GB for the open apps and counts 3 GB per Part, never more Parts than half the cores; under memory pressure or on any error it opens nothing new. Other conditions: prerequisites merged, no file in common with a Part not merged yet, at most one with a migration. A number in the request is a ceiling. In an older plan the phase chat works out the rounds.
 - Several phases in one queue: `/tune-up:phase 201 203 C`.
 - The plan reviewer checks the rounds.
 - A worker edits only its own lines of progress, merges a moved main before the end review (new base) and leaves the phase files out of its PR while a sibling PR is open.
