@@ -1,6 +1,6 @@
 ---
 name: investigate
-description: Investigates a bug, pasted error, "stopped answering", failed booking or customer conversation. Read-only first, cause with proof, smallest fix. Use for "find out why", "investigar", "descobre o porquê".
+description: Investigates a bug, pasted error, "stopped answering", failed booking or customer conversation. Read-only first, cause with proof, smallest fix. Use for "find out why", "investigar", "descobre o porquê", "how long does it take", "why is it slow", "quanto demora", "por que está lento".
 argument-hint: "<symptom, error, identifier or conversation>"
 allowed-tools: Bash(sh "${CLAUDE_PLUGIN_ROOT}/scripts/py" scripts/guarda.py info)
 ---
@@ -20,8 +20,18 @@ The JSON above is the context. Write to the user in its `language`, honoring `re
 - If a project module has its own investigation skill (for example a conversation one), use it in place of step 3.
 - A real customer is never a test subject.
 - Secret or personal data seen in a log: do not repeat it in the answer, a file or memory.
+- Long round (more than ~10 database/log/trace queries, or raw log/trace output expected): ONE agent does the whole round, code reading included. Not clear at the start: estimate again at the 5th query. Below that, do it yourself (a generic agent costs about 3x a `tune-up:*` one to open; the mapper has no MCP tools).
+  - Also when a module skill replaces step 3: pass that SKILL.md path to the agent.
+  - One foreground Agent call, `subagent_type: general-purpose`, `model: sonnet`, `effort: medium` (never a model in `forbidden_subagent_models`). It returns at most 25 lines: conclusion, numbers with sample size and window, the query that proves each number, the path of the file with the rest.
+  - EVERY such request carries this block, copied literally (fill only the path):
+    ```text
+    READ ONLY: SELECT and log/trace reads only. No insert/update/delete, migration, function that writes, message sending, re-enabling, deploy, commit or `.env`. The only file you may write is <absolute scratchpad path>. If a write seems needed, stop and report it. No secret or personal data (name, phone, e-mail, message text) in the reply or the file. Write queries with `<identifier>` in place of the value; cite internal ids or the phone suffix only.
+    ```
+  - The conversation itself reruns the deciding query and, when the cause is in the code, reopens the excerpt. Until then the agent's conclusion is an "assumption". A production write never goes to this agent.
 
 ## Method
+
+Measurement request ("how long", "why slow"): only the window is required; skip steps 2, 5 and 7; the answer is numbers, sample size, window.
 
 1. **Identifier and window.** Get what identifies the case (phone suffix, id, e-mail, request) and the time window in the project's time zone. Missing one: ask ONCE, together with the partial answer you already have.
 2. **Triage.** P0 = customer affected now or today; P1 = affects several, no urgency; P2 = pre-existing or cosmetic. Do P0 first.

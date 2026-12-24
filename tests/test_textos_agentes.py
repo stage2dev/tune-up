@@ -307,6 +307,14 @@ class TextosAgentes(unittest.TestCase):
                   "skills/plan/SKILL.md", "skills/talk/SKILL.md", "skills/investigate/SKILL.md"):
             self.assertIn("MAP FILE", read(f), f)
 
+    def test_long_investigation_runs_in_one_agent(self):
+        t = read("skills/investigate/SKILL.md")
+        rules = t[t.index("\n## Rules\n"):t.index("\n## Method\n")]
+        for s in ("READ ONLY: SELECT", "No secret or personal data",
+                  "`subagent_type: general-purpose`, `model: sonnet`", "reruns the deciding query"):
+            self.assertIn(s, rules)
+        self.assertIn("quanto demora", t.split("---")[1])
+
 
 class ComandosDaRevisao(PromptBase):
     """Each command of the texts, filled in, passes the plugin's own Bash guard."""
