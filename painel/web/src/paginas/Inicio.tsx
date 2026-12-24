@@ -37,11 +37,14 @@ export default function Inicio() {
   const estado = useEstado();
   const execucoes = useExecucoes();
 
-  if (estado.isPending || execucoes.isPending) return <EsqueletoPagina cartoes={2} />;
+  // sem dados, cada recarga volta para "pending" e apaga o erro: a falha ja vista continua valendo
+  const semEstado = !estado.data && estado.errorUpdatedAt > 0;
+  const semExecucoes = !execucoes.data && execucoes.errorUpdatedAt > 0;
+  if ((estado.isPending && !semEstado) || (execucoes.isPending && !semExecucoes)) return <EsqueletoPagina cartoes={2} />;
 
   const lido = estado.data ? lerEstado(estado.data) : {};
   const e = lido.estado;
-  const erroEstado = estado.isError ? estado.error : lido.erro ? new Error(lido.erro) : null;
+  const erroEstado = estado.isError || semEstado ? (estado.error ?? new Error('Não consegui ver os planos agora.')) : lido.erro ? new Error(lido.erro) : null;
   const exec = execucoes.data ?? [];
   const precisa = juntarPrecisa(e?.precisa_de_voce ?? [], exec);
   const rodando = exec.filter((x) => x.estado === 'rodando');
@@ -52,7 +55,7 @@ export default function Inicio() {
   return (
     <>
       {erroEstado && <Erro erro={erroEstado} aoTentar={() => void estado.refetch()} />}
-      {execucoes.isError && (
+      {(execucoes.isError || semExecucoes) && (
         <Erro erro={new Error('Não consegui ver as execuções agora. O que está rodando pode não aparecer aqui.')} aoTentar={() => void execucoes.refetch()} />
       )}
 
