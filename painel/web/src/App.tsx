@@ -2,7 +2,6 @@
 // trocam so o arquivo da sua pagina e nao mexem aqui.
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
 import { Layout } from './Layout';
-import Inicio from './paginas/Inicio';
 import TelaChat from './paginas/chat/TelaChat';
 import Fases from './paginas/dev/Fases';
 import Execucoes from './paginas/dev/Execucoes';
@@ -19,7 +18,6 @@ export function App() {
         <Route element={<Layout />}>
           <Route index element={<TelaChat />} />
           <Route path="conversa/:id" element={<TelaChat />} />
-          <Route path="resumo" element={<Inicio />} />
           <Route path="fases" element={<Fases />} />
           <Route path="execucoes" element={<Execucoes />} />
           <Route path="execucoes/:id" element={<ExecucaoDetalhe />} />
@@ -27,6 +25,7 @@ export function App() {
           <Route path="m/:id" element={<Modulo />} />
           <Route path="acompanhamento" element={<Acompanhamento />} />
           <Route path="modulos" element={<Modulos />} />
+          {/* inclui o antigo /resumo: o Inicio e a tela "/" (replace: o voltar nao fica preso) */}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Routes>

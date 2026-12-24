@@ -1,7 +1,7 @@
 // A tela de chat (uma so para "/" e "/conversa/:id"): conversas a esquerda, conversa + caixa no centro,
 // "Quem esta trabalhando" a direita. No celular as laterais abrem em gaveta pelos botoes do topo.
-import { useCallback, useEffect, useState } from 'react';
-import { Link, useLocation, useParams } from 'react-router';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useLocation, useParams } from 'react-router';
 import { Bot, MessageSquare } from 'lucide-react';
 import { useAcoes, useExecucoes, useHabilidades } from '../../api/ganchos';
 import { Erro, EsqueletoPagina, EstadoVazio } from '../../componentes';
@@ -9,6 +9,7 @@ import { ConversaAberta } from './ConversaAberta';
 import { Gaveta } from './Gaveta';
 import { ColunaEsquerda, gravarAba, lerAba, type AbaLateral } from './ColunaEsquerda';
 import { NovaConversa } from './NovaConversa';
+import Inicio from '../Inicio';
 import { PainelAgentes } from './PainelAgentes';
 import { acoesDoChat, grupoDe, GRUPO_CHAT } from './logica';
 import { useSkillsDoPedido } from './useSkillsDoPedido';
@@ -37,21 +38,31 @@ export default function TelaChat() {
   useEffect(() => setGaveta(null), [pathname]);
 
   const niveis = acoesDoChat(acoes.data);
+  // Sem conversa escolhida e o Inicio: a caixa de pedido e, embaixo, o que esta acontecendo.
+  const inicio = (topo: ReactNode) => (
+    <div className="flex-1 min-h-0 overflow-y-auto">
+      <div className="w-full max-w-3xl mx-auto p-3 md:p-6 grid gap-4">
+        {topo}
+        <Inicio />
+      </div>
+    </div>
+  );
   let centro;
   if (acoes.isPending) centro = <div className="p-4"><EsqueletoPagina cartoes={2} /></div>;
-  else if (acoes.isError) centro = <div className="p-4"><Erro erro={acoes.error} aoTentar={() => void acoes.refetch()} /></div>;
-  else if (id) centro = <ConversaAberta key={id} id={id} niveis={niveis} skills={skills} />;
+  // erro numa recarga nao derruba a caixa (e o que ja foi escrito): so sem nenhum dado
+  else if (acoes.isError && !acoes.data) {
+    const erro = <Erro erro={acoes.error} aoTentar={() => void acoes.refetch()} />;
+    centro = id ? <div className="p-4">{erro}</div> : inicio(erro);
+  } else if (id) centro = <ConversaAberta key={id} id={id} niveis={niveis} skills={skills} />;
   else if (niveis.length === 0) {
-    centro = (
+    centro = inicio(
       <EstadoVazio
         icone={<MessageSquare size={32} aria-hidden="true" />}
         titulo="O chat ainda não está disponível"
         texto="Este painel não trouxe nenhum tipo de pedido para o chat. Atualize o painel para a versão nova e abra esta página de novo."
-      >
-        <Link to="/resumo" className="text-sm underline text-[var(--color-accent)]">Ver o resumo</Link>
-      </EstadoVazio>
+      />,
     );
-  } else centro = <NovaConversa niveis={niveis} skills={skills} />;
+  } else centro = <NovaConversa niveis={niveis} skills={skills} abaixo={<Inicio />} />;
 
   return (
     <div className="h-full flex min-w-0">

@@ -1,69 +1,112 @@
+// Blocos do Inicio, embaixo da caixa de pedido: precisa de voce, andando agora e pronto hoje.
+// Bloco sem nada para mostrar nao aparece.
 import { Link } from 'react-router';
-import { AvisosDoLeitor } from './dev/AvisosDoLeitor';
-import { AlertCircle, ArrowRight, CheckCircle2 } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { useEstado, useExecucoes } from '../api/ganchos';
-import { Cartao, Erro, EsqueletoPagina, Pagina } from '../componentes';
-import { Metrica } from './dev/Metrica';
+import type { Execucao } from '../api/tipos';
+import { Cartao, Erro, EsqueletoPagina, Selo } from '../componentes';
+import { AvisosDoLeitor } from './dev/AvisosDoLeitor';
 import { juntarPrecisa, lerEstado } from './dev/logica';
+import { comecoDoPedido, destinoDaExecucao, grupoDe, GRUPO_CHAT } from './chat/logica';
+import { partesEsperando, prontasHoje } from './logicaInicio';
+
+const botao =
+  'inline-flex items-center gap-1.5 h-10 px-3.5 rounded-lg bg-[var(--color-accent)] text-[var(--color-on-accent)] text-sm font-medium hover:bg-[var(--color-accent-hover)]';
+
+const hora = (iso: string): string => {
+  const t = Date.parse(iso);
+  return Number.isNaN(t) ? '' : new Date(t).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+};
+
+function Linha({ e }: { e: Execucao }) {
+  const onde = [e.fase && `Fase ${e.fase}`, e.parte && `Parte ${e.parte}`].filter(Boolean).join(', ');
+  return (
+    <li>
+      <Link to={destinoDaExecucao(e)} className="flex items-center gap-3 rounded-lg px-2 py-2 hover:bg-[var(--color-bg-tertiary)]">
+        <span className="flex-1 min-w-0">
+          <span className="block text-sm font-medium break-words">{comecoDoPedido(e.params?.pedido) || e.titulo}</span>
+          <span className="block text-xs text-[var(--color-text-secondary)]">{[onde, `começou às ${hora(e.iniciada_em)}`].filter(Boolean).join(' · ')}</span>
+        </span>
+        <Selo estado={e.estado} />
+      </Link>
+    </li>
+  );
+}
 
 export default function Inicio() {
   const estado = useEstado();
   const execucoes = useExecucoes();
 
-  if (estado.isPending) return <Pagina titulo="Resumo"><EsqueletoPagina cartoes={3} /></Pagina>;
-  if (estado.isError) return <Pagina titulo="Resumo"><Erro erro={estado.error} aoTentar={() => void estado.refetch()} /></Pagina>;
-  const { estado: e, erro } = lerEstado(estado.data);
-  if (!e) return <Pagina titulo="Resumo"><Erro erro={new Error(erro)} aoTentar={() => void estado.refetch()} /></Pagina>;
+  if (estado.isPending || execucoes.isPending) return <EsqueletoPagina cartoes={2} />;
 
-  const r = e.resumo;
-  const exec = execucoes.data; // pode ainda nao ter chegado: nesse caso nao afirmamos numero
-  const rodando = exec?.filter((x) => x.estado === 'rodando').length;
-  const precisa = juntarPrecisa(e.precisa_de_voce, exec ?? []);
-  const prsAbertas = e.prs.filter((p) => p.estado === 'OPEN');
+  const lido = estado.data ? lerEstado(estado.data) : {};
+  const e = lido.estado;
+  const erroEstado = estado.isError ? estado.error : lido.erro ? new Error(lido.erro) : null;
+  const exec = execucoes.data ?? [];
+  const precisa = juntarPrecisa(e?.precisa_de_voce ?? [], exec);
+  const rodando = exec.filter((x) => x.estado === 'rodando');
+  const esperando = partesEsperando(e?.fases ?? [], rodando);
+  const prontas = prontasHoje(exec, Date.now());
+  const prsAbertas = (e?.prs ?? []).filter((p) => p.estado === 'OPEN');
 
   return (
-    <Pagina titulo="Resumo" subtitulo="Um resumo do que está acontecendo agora.">
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 mb-5">
-        <Metrica rotulo="Fases abertas" valor={r.fases_abertas} detalhe={`de ${r.fases_acompanhadas} acompanhadas`} />
-        <Metrica rotulo="Partes fechadas" valor={`${r.partes_fechadas}/${r.partes_total}`} />
-        <Metrica rotulo="Precisa de você" valor={execucoes.isPending ? '…' : precisa.length} destaque={precisa.length > 0} />
-        <Metrica rotulo="Execuções rodando" valor={execucoes.isPending ? '…' : (rodando ?? 0)} />
-        <Metrica rotulo="PRs abertas" valor={r.prs_abertas} />
-      </div>
+    <>
+      {erroEstado && <Erro erro={erroEstado} aoTentar={() => void estado.refetch()} />}
+      {execucoes.isError && (
+        <Erro erro={new Error('Não consegui ver as execuções agora. O que está rodando pode não aparecer aqui.')} aoTentar={() => void execucoes.refetch()} />
+      )}
 
-      <Cartao
-        className="mb-5"
-        titulo="Precisa de você"
-        icone={precisa.length > 0 ? <AlertCircle size={16} aria-hidden="true" /> : <CheckCircle2 size={16} aria-hidden="true" />}
-      >
-        {execucoes.isPending ? (
-          <EsqueletoPagina cartoes={1} />
-        ) : precisa.length === 0 ? (
-          <p className="text-sm text-[var(--color-text-secondary)]">Nada esperando por você agora.</p>
-        ) : (
+      {precisa.length > 0 && (
+        <Cartao titulo="Precisa de você">
           <ul className="grid grid-cols-1 gap-2">
-            {precisa.map((p) => (
-              <li key={p.chave}>
-                <Link
-                  to={p.para ?? '/fases'}
-                  className="flex items-start gap-3 rounded-lg border p-3 hover:bg-[var(--color-bg-tertiary)] transition-colors"
+            {precisa.map((p) => {
+              const x = exec.find((v) => p.chave === `exec-${v.id}`);
+              return (
+                <li
+                  key={p.chave}
+                  className="grid gap-2 justify-items-start rounded-lg border p-3"
                   style={{ borderColor: 'color-mix(in srgb, var(--color-attention) 40%, transparent)', background: 'var(--color-attention-subtle)' }}
                 >
-                  <div className="flex-1 min-w-0">
+                  <div className="min-w-0 max-w-full">
                     <p className="text-sm font-medium break-words">{p.titulo}</p>
                     <p className="text-sm text-[var(--color-text-secondary)] break-words">{p.texto}</p>
                   </div>
-                  <ArrowRight size={16} aria-hidden="true" className="shrink-0 mt-0.5" />
+                  {/* so a conversa tem caixa para responder; o resto abre onde esta */}
+                  <Link to={x ? destinoDaExecucao(x) : (p.para ?? '/fases')} className={botao}>
+                    {x && grupoDe(x) === GRUPO_CHAT ? 'Responder' : 'Abrir'}
+                    <ArrowRight size={14} aria-hidden="true" />
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </Cartao>
+      )}
+
+      {rodando.length > 0 && (
+        <Cartao titulo="Andando agora">
+          <ul className="grid grid-cols-1 gap-1">
+            {rodando.map((x) => <Linha key={x.id} e={x} />)}
+            {esperando.map((p) => (
+              <li key={`${p.fase}-${p.parte}`}>
+                <Link to="/fases" className="flex items-center gap-3 rounded-lg px-2 py-2 hover:bg-[var(--color-bg-tertiary)]">
+                  <span className="flex-1 min-w-0 text-sm font-medium">{`Fase ${p.fase}, Parte ${p.parte}`}</span>
+                  <Selo estado="todo" rotulo={p.motivo} />
                 </Link>
               </li>
             ))}
           </ul>
-        )}
-        {execucoes.isError && <p className="text-xs text-[var(--color-text-secondary)] mt-2">Não consegui ver as execuções agora; mostrando só o que está nos planos.</p>}
-      </Cartao>
+        </Cartao>
+      )}
+
+      {prontas.length > 0 && (
+        <Cartao titulo="Pronto hoje">
+          <ul className="grid grid-cols-1 gap-1">{prontas.map((x) => <Linha key={x.id} e={x} />)}</ul>
+        </Cartao>
+      )}
 
       {prsAbertas.length > 0 && (
-        <Cartao className="mb-5" titulo={`PRs abertas (${prsAbertas.length})`}>
+        <Cartao titulo={`PRs abertas (${prsAbertas.length})`}>
           <ul className="grid grid-cols-1 gap-1 text-sm">
             {prsAbertas.map((p) => (
               <li key={p.numero} className="break-words">
@@ -81,7 +124,7 @@ export default function Inicio() {
         </Cartao>
       )}
 
-      <AvisosDoLeitor avisos={e.avisos} />
-    </Pagina>
+      {e && <AvisosDoLeitor avisos={e.avisos} />}
+    </>
   );
 }
