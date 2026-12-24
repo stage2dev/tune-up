@@ -1,4 +1,5 @@
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -157,6 +158,108 @@ class PrototypeTests(unittest.TestCase):
         r = subprocess.run([sys.executable, os.path.join(HERE, "tokens_to_css.py"), "/nonexistent/x.md"],
                            capture_output=True, text=True)
         self.assertEqual(r.returncode, 1)
+
+DARK = '''colors_dark:
+  primary: "#aabbff"
+  secondary: "#99aacc"
+  surface: "#101010"
+  text: "#eeeeee"
+  error: "#ff8888"
+'''
+
+
+def with_dark(dark=DARK, light_extra=""):
+    text = SAMPLE.replace("typography:\n", dark + "typography:\n", 1)
+    return text.replace('  error: "#cc0000"\n', '  error: "#cc0000"\n' + light_extra, 1)
+
+
+class ThemeTests(unittest.TestCase):
+    run_cli = PrototypeTests.run_cli
+
+    def css(self, text):
+        return t.theme_css(t.parse(t.frontmatter(text)))
+
+    def test_light_only_has_no_dark_block(self):
+        r, html = self.run_cli(SAMPLE, "index.html")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(r.stderr, "")
+        self.assertIn("color-scheme: light;", html)
+        self.assertNotIn("color-scheme: dark;", html)
+        self.assertNotIn("--theme-toggle:", html)
+
+    def test_dark_blocks(self):
+        css, warnings = self.css(with_dark())
+        light, rest = css.split("@media (prefers-color-scheme: dark)")
+        self.assertIn("--color-primary: #112233;", light)
+        self.assertNotIn("#aabbff", light)
+        self.assertNotIn("--colors-dark", css)
+        self.assertIn(':root:not([data-theme="light"]) {', rest)
+        self.assertIn(':root[data-theme="dark"] {', rest)
+        self.assertEqual(rest.count("--color-primary: #aabbff;"), 2)
+        self.assertEqual(rest.count("color-scheme: dark;"), 2)
+        self.assertEqual(warnings, [])
+
+    def test_dark_missing_required_fails(self):
+        r, html = self.run_cli(with_dark(DARK.replace('  text: "#eeeeee"\n', "")), "index.html")
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("error: colors_dark is missing: text", r.stderr)
+        self.assertIsNone(html)
+
+    def test_names_in_one_theme_only(self):
+        css, warnings = self.css(with_dark(DARK + '  glow: "#123456"\n',
+                                           '  muted: "#777777"\n  brand: "#000000"\n'))
+        self.assertEqual(css.count("--color-muted: initial;"), 2)
+        self.assertNotIn("--color-brand: initial", css)
+        self.assertEqual(len(warnings), 2, warnings)
+        self.assertIn("colors.brand", warnings[0])
+        self.assertIn("colors_dark.glow", warnings[1])
+
+    def test_component_follows_dark(self):
+        # the component points at the variable, which dark redefines on :root
+        css, _ = self.css(with_dark())
+        self.assertIn("--comp-button-primary-background-color: var(--color-primary);", css)
+        self.assertEqual(css.count("--comp-button-primary-background-color"), 1)
+
+    def test_reference_in_dark_means_the_light_value(self):
+        # a var() here would point at itself (or swap partners): a CSS cycle
+        css, warnings = self.css(with_dark(DARK.replace('"#aabbff"', '"{colors.primary}"')
+                                           .replace('"#101010"', '"{colors.text}"')
+                                           .replace('"#eeeeee"', '"{colors.surface}"')))
+        dark = css.split("@media (prefers-color-scheme: dark)")[1]
+        self.assertIn("--color-primary: #112233;", dark)
+        self.assertIn("--color-surface: #111111;", dark)
+        self.assertIn("--color-text: #ffffff;", dark)
+        self.assertNotIn("var(--color-", dark)
+        self.assertEqual([w for w in warnings if "text on surface" in w], [])
+
+    def test_low_contrast_warns_and_exits_zero(self):
+        for text, theme in ((SAMPLE.replace('text: "#111111"', 'text: "#eeeeee"'), "colors"),
+                            (with_dark(DARK.replace("#eeeeee", "#222222")), "colors_dark")):
+            r, html = self.run_cli(text, "index.html")
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertIn("warning: %s: contrast of text on surface" % theme, r.stderr)
+            self.assertIsNotNone(html)
+
+    def test_non_hex_is_reported(self):
+        r, _ = self.run_cli(SAMPLE.replace('"#112233"', '"rgb(1, 2, 3)"'), "index.html")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("contrast not checked: colors.primary", r.stderr)
+
+    def test_template_is_offline_and_optional_vars_have_fallbacks(self):
+        with open(TEMPLATE, encoding="utf-8") as f:
+            html = f.read()
+        for bad in ("http", "<link", "src=", "text-transform: uppercase"):
+            self.assertNotIn(bad, html)
+        required = {n for n, _ in t.to_variables(t.parse(t.frontmatter(SAMPLE)))}
+        self.assertEqual(set(t.VAR_USE.findall(html)) - required, set())
+
+    def test_project_design_template_builds(self):
+        path = os.path.join(HERE, "..", "..", "..", "templates", "project", "design.md")
+        with open(path, encoding="utf-8") as f:
+            text = f.read().replace("{{hex}}", "#123456")
+        r, html = self.run_cli(re.sub(r"\{\{[a-z_.]+\}\}", "1", text), "index.html")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn('[data-theme="dark"]', html)
 
 
 if __name__ == "__main__":

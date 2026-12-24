@@ -23,52 +23,144 @@ h1, h2, h3 {
   margin: 0 0 var(--space-sm);
 }
 h1 { font-size: var(--type-heading-font-size); }
-h2 { font-size: var(--type-body-font-size); text-transform: uppercase; letter-spacing: .05em; }
-main { max-width: 960px; margin: 0 auto; padding: var(--space-lg); }
-header.top { display: flex; justify-content: space-between; align-items: center;
-  padding: var(--space-md) var(--space-lg);
-  border-bottom: 1px solid color-mix(in srgb, var(--color-text) 15%, transparent); }
+h2 { font-size: var(--type-section-font-size, calc(var(--type-body-font-size) * 1.25)); }
+h3 { font-size: var(--type-body-font-size); }
+body { overflow-wrap: anywhere; }
+small, .muted { font-size: var(--type-small-font-size, calc(var(--type-body-font-size) * .875));
+  color: var(--color-muted, color-mix(in srgb, var(--color-text) 72%, var(--color-surface))); }
+header.top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;
+  gap: var(--space-sm); padding: var(--space-sm) var(--space-md); }
+header.top .row { gap: var(--space-sm); }
+.theme-toggle { display: var(--theme-toggle, none); }
+.menu-btn { display: none; }
+.shell { display: grid; grid-template-columns: 220px minmax(0, 1fr); align-items: start; }
+.side { align-self: stretch; padding: var(--space-md); }
+.side a { display: block; padding: var(--space-sm); color: var(--color-text); text-decoration: none;
+  border-radius: var(--rounded-md); }
+.side a[aria-current] { font-weight: var(--type-heading-font-weight);
+  background: color-mix(in srgb, var(--color-primary) 14%, transparent); }
+main { width: 100%; max-width: 960px; margin: 0 auto; padding: var(--space-lg); }
 section { margin-bottom: var(--space-lg); }
 .row { display: flex; gap: var(--space-md); flex-wrap: wrap; align-items: center; }
-.grid { display: grid; gap: var(--space-md); grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+.grid { display: grid; gap: var(--space-md); grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); }
+header.top, .side, .card, ul.list li, .table-wrap, th, td, .tabs, dialog {
+  border: 0 solid var(--color-border, color-mix(in srgb, var(--color-text) 15%, transparent)); }
+header.top { border-bottom-width: 1px; }
+.side { border-right-width: 1px; }
+.card, .table-wrap, dialog { border-width: 1px; border-radius: var(--rounded-md);
+  box-shadow: var(--shadow-md, 0 1px 3px color-mix(in srgb, var(--color-text) 12%, transparent)); }
 .btn { font: inherit; cursor: pointer; padding: var(--space-sm) var(--space-md);
   border-radius: var(--rounded-md); border: 1px solid var(--color-primary);
   background: var(--color-primary); color: var(--color-surface); }
 .btn.secondary { background: transparent; color: var(--color-primary); }
 .btn.danger { background: var(--color-error); border-color: var(--color-error); color: var(--color-surface); }
 .btn:disabled { opacity: .5; cursor: not-allowed; }
-.btn:focus-visible, .field input:focus-visible { outline: 2px solid var(--color-secondary); outline-offset: 2px; }
+.btn:hover:not(:disabled) { filter: brightness(.9); }
+.side a:hover, tbody tr:hover, [role="tab"]:hover {
+  background: color-mix(in srgb, var(--color-text) 7%, transparent); }
+:focus-visible { outline: 2px solid var(--color-secondary); outline-offset: 2px; }
 .field { display: flex; flex-direction: column; gap: var(--space-sm); margin-bottom: var(--space-md); }
-.field input { font: inherit; padding: var(--space-sm); color: var(--color-text); background: var(--color-surface);
-  border-radius: var(--rounded-md); border: 1px solid color-mix(in srgb, var(--color-text) 40%, transparent); }
+.field input, .field select, .field textarea { font: inherit; width: 100%; padding: var(--space-sm);
+  color: var(--color-text); background: var(--color-surface);
+  border-radius: var(--rounded-md); border: 1px solid color-mix(in srgb, var(--color-text) 45%, transparent); }
+.field textarea { resize: vertical; }
 .field.has-error input { border-color: var(--color-error); }
-.field .msg { color: var(--color-error); font-size: .875em; }
-.card { padding: var(--space-md); border-radius: var(--rounded-md);
-  border: 1px solid color-mix(in srgb, var(--color-text) 15%, transparent); }
+.field .msg { color: var(--color-error); font-size: var(--type-small-font-size, calc(var(--type-body-font-size) * .875)); }
+.card { padding: var(--space-md); }
 .card p { margin: 0 0 var(--space-sm); }
 ul.list { list-style: none; margin: 0; padding: 0; }
-ul.list li { display: flex; justify-content: space-between; padding: var(--space-sm) 0;
-  border-bottom: 1px solid color-mix(in srgb, var(--color-text) 15%, transparent); }
-.badge { color: var(--color-secondary); }
+ul.list li { display: flex; justify-content: space-between; gap: var(--space-sm);
+  padding: var(--space-sm) 0; border-bottom-width: 1px; }
+.table-wrap { overflow-x: auto; }
+table { width: 100%; min-width: 34rem; border-collapse: collapse; text-align: left; }
+th, td { padding: var(--space-sm) var(--space-md); border-bottom-width: 1px; }
+tbody tr:last-child td { border-bottom-width: 0; }
+.tabs { display: flex; flex-wrap: wrap; border-bottom-width: 1px; margin-bottom: var(--space-md); }
+[role="tab"] { font: inherit; cursor: pointer; padding: var(--space-sm) var(--space-md); color: var(--color-text);
+  background: transparent; border: 0; border-bottom: 3px solid transparent; }
+[role="tab"][aria-selected="true"] { border-bottom-color: var(--color-primary);
+  font-weight: var(--type-heading-font-weight); }
+dialog { padding: var(--space-lg); width: min(26rem, calc(100% - 2rem));
+  background: var(--color-surface); color: var(--color-text); }
+dialog::backdrop { background: rgb(0 0 0 / .55); }
+.badge { display: inline-block; padding: 0 var(--space-sm); border-radius: 999px; white-space: nowrap;
+  border: 1px solid var(--color-secondary); color: var(--color-text);
+  font-size: var(--type-small-font-size, calc(var(--type-body-font-size) * .875)); }
+.badge.success {
+  border-color: var(--color-success, color-mix(in srgb, var(--color-secondary) 60%, var(--color-primary)));
+  background: color-mix(in srgb, var(--color-success, color-mix(in srgb, var(--color-secondary) 60%, var(--color-primary))) 16%, transparent); }
+.badge.warning {
+  border-color: var(--color-warning, color-mix(in srgb, var(--color-error) 50%, var(--color-text)));
+  background: color-mix(in srgb, var(--color-warning, color-mix(in srgb, var(--color-error) 50%, var(--color-text))) 16%, transparent); }
+.badge.error { border-color: var(--color-error);
+  background: color-mix(in srgb, var(--color-error) 16%, transparent); }
+.skeleton { height: 1em; margin-bottom: var(--space-sm); border-radius: var(--rounded-md);
+  background: color-mix(in srgb, var(--color-text) 14%, transparent); animation: pulse 1.4s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: .45; } }
+@media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } }
 .state { padding: var(--space-md); border-radius: var(--rounded-md); text-align: center;
   border: 1px dashed color-mix(in srgb, var(--color-text) 40%, transparent); }
 .state.error { border: 1px solid var(--color-error); color: var(--color-error); }
+@media (max-width: 720px) {
+  .menu-btn { display: inline-block; }
+  .shell { grid-template-columns: minmax(0, 1fr); }
+  .side { display: none; border-right-width: 0; border-bottom-width: 1px; }
+  .side.open { display: block; }
+  main { padding: var(--space-md); }
+}
 </style>
 </head>
 <body>
 <header class="top">
-  <strong>{{name}}</strong>
-  <button class="btn secondary" type="button">Sign in</button>
+  <div class="row">
+    <button class="btn secondary menu-btn" type="button" aria-controls="side" aria-expanded="false">Menu</button>
+    <strong>{{name}}</strong>
+  </div>
+  <div class="row">
+    <button class="btn secondary theme-toggle" type="button" aria-pressed="false">Dark theme</button>
+    <button class="btn secondary" type="button">Sign in</button>
+  </div>
 </header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Main">
+  <a href="#home" aria-current="page">Home</a>
+  <a href="#records">Records</a>
+  <a href="#forms">Forms</a>
+  <a href="#states">States</a>
+</nav>
 <main>
   <!-- MAIN SCREEN: replace this block with the real key screen, using only the classes and tokens above. -->
-  <section>
+  <section id="home">
     <h1>{{name}}</h1>
     <p>{{description}}</p>
     <div class="row">
       <button class="btn" type="button">Primary action</button>
       <button class="btn secondary" type="button">Secondary</button>
     </div>
+  </section>
+
+  <section id="records">
+    <h2>Table</h2>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Records">
+      <table>
+        <thead><tr><th scope="col">Name</th><th scope="col">Owner</th><th scope="col">Updated</th><th scope="col">Status</th></tr></thead>
+        <tbody>
+          <tr><td>First record</td><td>Alex Morgan</td><td>Today, 09:30</td><td><span class="badge success">Success</span></td></tr>
+          <tr><td>Second record</td><td>Sam Rivera</td><td>Yesterday</td><td><span class="badge warning">Warning</span></td></tr>
+          <tr><td>Third record</td><td>Kim Lee</td><td>Last week</td><td><span class="badge error">Error</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2>Tabs</h2>
+    <div class="tabs" role="tablist" aria-label="Views">
+      <button type="button" role="tab" id="tab1" aria-controls="panel1" aria-selected="true">Overview</button>
+      <button type="button" role="tab" id="tab2" aria-controls="panel2" aria-selected="false" tabindex="-1">History</button>
+    </div>
+    <div role="tabpanel" id="panel1" aria-labelledby="tab1" tabindex="0"><p>Overview content.</p></div>
+    <div role="tabpanel" id="panel2" aria-labelledby="tab2" tabindex="0" hidden><p>History content.</p></div>
   </section>
 
   <section>
@@ -78,23 +170,32 @@ ul.list li { display: flex; justify-content: space-between; padding: var(--space
       <button class="btn secondary" type="button">Secondary</button>
       <button class="btn danger" type="button">Delete</button>
       <button class="btn" type="button" disabled>Disabled</button>
+      <button class="btn secondary" type="button" data-open="dialog">Open window</button>
     </div>
+    <dialog id="dialog" aria-labelledby="dialog-title">
+      <h2 id="dialog-title">Window title</h2>
+      <p>Short question or form.</p>
+      <form method="dialog" class="row">
+        <button class="btn">Confirm</button>
+        <button class="btn secondary">Cancel</button>
+      </form>
+    </dialog>
   </section>
 
-  <section>
+  <section id="forms">
     <h2>Fields</h2>
-    <div class="grid">
-      <form onsubmit="return false">
-        <div class="field"><label for="f1">Name</label><input id="f1" value="Sample text"></div>
-        <div class="field has-error"><label for="f2">Email</label><input id="f2" value="not-an-email" aria-invalid="true"><span class="msg">Enter a valid email.</span></div>
-      </form>
-    </div>
+    <form class="grid" onsubmit="return false">
+      <div class="field"><label for="f1">Name</label><input id="f1" value="Sample text"></div>
+      <div class="field has-error"><label for="f2">Email</label><input id="f2" value="not-an-email" aria-invalid="true" aria-describedby="f2-msg"><span class="msg" id="f2-msg">Enter a valid email.</span></div>
+      <div class="field"><label for="f3">Category</label><select id="f3"><option>First option</option><option>Second option</option></select></div>
+      <div class="field"><label for="f4">Notes</label><textarea id="f4" rows="3">Some notes</textarea></div>
+    </form>
   </section>
 
   <section>
     <h2>Card and list</h2>
     <div class="grid">
-      <article class="card"><h3>Card title</h3><p>Short supporting text for the card.</p><button class="btn" type="button">Open</button></article>
+      <article class="card"><h3>Card title</h3><p>Short supporting text for the card.</p><p class="muted">Updated today</p><button class="btn" type="button">Open</button></article>
       <ul class="list">
         <li><span>First item</span><span class="badge">new</span></li>
         <li><span>Second item</span><span class="badge">done</span></li>
@@ -103,13 +204,79 @@ ul.list li { display: flex; justify-content: space-between; padding: var(--space
     </div>
   </section>
 
-  <section>
+  <section id="states">
     <h2>States</h2>
     <div class="grid">
+      <div class="card" role="status" aria-label="Loading">
+        <div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>
+        <small>Loading</small>
+      </div>
       <div class="state">Nothing here yet. <br><button class="btn secondary" type="button">Create the first one</button></div>
       <div class="state error">Something went wrong. <br><button class="btn danger" type="button">Try again</button></div>
     </div>
   </section>
 </main>
+</div>
+<script>
+(function () {
+  var root = document.documentElement;
+  var each = function (sel, fn) { Array.prototype.forEach.call(document.querySelectorAll(sel), fn); };
+
+  var dark = matchMedia("(prefers-color-scheme: dark)");
+  var isDark = function () { return root.dataset.theme ? root.dataset.theme === "dark" : dark.matches; };
+  each(".theme-toggle", function (b) {
+    b.setAttribute("aria-pressed", isDark());
+    b.addEventListener("click", function () {
+      root.dataset.theme = isDark() ? "light" : "dark";
+      b.setAttribute("aria-pressed", isDark());
+    });
+  });
+
+  var menu = document.querySelector(".menu-btn"), side = document.getElementById("side");
+  if (menu && side) {
+    var show = function (open) {
+      side.classList.toggle("open", open);
+      menu.setAttribute("aria-expanded", open);
+    };
+    menu.addEventListener("click", function () { show(!side.classList.contains("open")); });
+    side.addEventListener("click", function (e) { if (e.target.closest("a")) show(false); });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && side.classList.contains("open")) { show(false); menu.focus(); }
+    });
+  }
+  each(".side a", function (a) {
+    a.addEventListener("click", function () {
+      each(".side a", function (x) { x.removeAttribute("aria-current"); });
+      a.setAttribute("aria-current", "page");
+    });
+  });
+
+  each("[role=tablist]", function (list) {
+    var tabs = Array.prototype.slice.call(list.querySelectorAll("[role=tab]"));
+    var select = function (tab) {
+      tabs.forEach(function (t) {
+        t.setAttribute("aria-selected", t === tab);
+        t.tabIndex = t === tab ? 0 : -1;
+        document.getElementById(t.getAttribute("aria-controls")).hidden = t !== tab;
+      });
+    };
+    tabs.forEach(function (t, i) {
+      t.addEventListener("click", function () { select(t); });
+      t.addEventListener("keydown", function (e) {
+        var to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
+        if (to === undefined) return;
+        e.preventDefault();
+        var next = tabs[(to + tabs.length) % tabs.length];
+        select(next);
+        next.focus();
+      });
+    });
+  });
+
+  each("[data-open]", function (b) {
+    b.addEventListener("click", function () { document.getElementById(b.dataset.open).showModal(); });
+  });
+})();
+</script>
 </body>
 </html>

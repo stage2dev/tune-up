@@ -17,6 +17,10 @@ Variable names:
   spacing.X                 -> --space-X
   components.X.backgroundColor -> --comp-X-background-color
   any other top-level group -> --<group>-<path>
+  colors_dark.X (optional)  -> --color-X inside the dark theme blocks; must
+                               have primary, secondary, surface, text, error;
+                               a {reference} there means the light value
+Contrast (WCAG) of text/surface and surface/primary below 4.5 is a warning.
 References resolve to var(--name) of the referenced token.
 
 Usage:
@@ -34,6 +38,10 @@ GROUPS = {"colors": "color", "rounded": "rounded", "spacing": "space",
           "typography": "type", "components": "comp"}
 REF = re.compile(r"\{([A-Za-z0-9_.-]+)\}")
 VAR_USE = re.compile(r"var\((--[A-Za-z0-9-]+)\)")
+HEX = re.compile(r"#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})")
+REQUIRED_COLORS = ("primary", "secondary", "surface", "text", "error")
+# the template has a fallback for these, so dark can reset them to `initial`
+OPTIONAL_COLORS = ("muted", "border", "success", "warning")
 
 
 class TokenError(ValueError):
@@ -133,9 +141,19 @@ def resolve(value, flat):
     return REF.sub(sub, value)
 
 
+def literal(value, flat, seen=()):
+    """Replace references by the values they point at (cycles stay as is)."""
+    def sub(m):
+        path = m.group(1)
+        if path not in flat or path in seen:
+            return m.group(0)  # resolve() reports broken ones
+        return literal(flat[path], flat, seen + (path,))
+    return REF.sub(sub, value)
+
+
 def to_variables(tree):
     """Return ordered list of (css variable, css value)."""
-    flat = flatten(tree)
+    flat = flatten({k: v for k, v in tree.items() if k != "colors_dark"})
     meta = ("name", "description")
     return [(var_name(p), resolve(v, flat)) for p, v in flat.items()
             if p not in meta]
@@ -144,6 +162,92 @@ def to_variables(tree):
 def root_block(pairs):
     body = "\n".join("  %s: %s;" % (n, v) for n, v in pairs)
     return ":root {\n%s\n}" % body
+
+
+def _luminance(value):
+    m = HEX.fullmatch(value.strip())
+    if not m:
+        return None
+    h = m.group(1)
+    if len(h) == 3:
+        h = "".join(c * 2 for c in h)
+    r, g, b = (c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+               for c in (int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)))
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+def contrast_ratio(one, two):
+    """WCAG ratio of two hex colors; None if either is not a hex color."""
+    a, b = _luminance(one), _luminance(two)
+    if a is None or b is None:
+        return None
+    return (max(a, b) + 0.05) / (min(a, b) + 0.05)
+
+
+def contrast_warnings(colors, theme):
+    """Warnings for the two text pairs; `colors` is {name: raw value}."""
+    def hex_of(name):
+        value = colors.get(name, "")
+        for _ in range(len(colors)):  # follow "{colors.x}" chains, never loop
+            m = REF.fullmatch(value)
+            if not m or not m.group(1).startswith("colors."):
+                break
+            value = colors.get(m.group(1)[len("colors."):], "")
+        return value
+
+    out = []
+    for fg, bg in (("text", "surface"), ("surface", "primary")):
+        a, b = hex_of(fg), hex_of(bg)
+        ratio = contrast_ratio(a, b)
+        if ratio is None:
+            out += ["contrast not checked: %s.%s" % (theme, n)
+                    for n, v in ((fg, a), (bg, b)) if _luminance(v) is None]
+            continue
+        if ratio < 4.5:
+            out.append("%s: contrast of %s on %s is %.2f:1, below 4.5:1"
+                       % (theme, fg, bg, ratio))
+    return out
+
+
+def theme_css(tree):
+    """Return (css for both themes, list of warnings)."""
+    pairs = to_variables(tree)
+    colors = tree.get("colors")
+    light = flatten(colors) if isinstance(colors, dict) else {}
+    warnings = contrast_warnings(light, "colors")
+    head = [("color-scheme", "light")]
+    if "colors_dark" not in tree:
+        return root_block(head + pairs), warnings
+
+    group = tree["colors_dark"]
+    dark = flatten(group) if isinstance(group, dict) else {}
+    missing = [n for n in REQUIRED_COLORS if n not in dark]
+    if missing:
+        raise TokenError("colors_dark is missing: " + ", ".join(missing))
+    flat = flatten({k: v for k, v in tree.items() if k != "colors_dark"})
+    # a var() would read the dark value on the same element and can form a cycle
+    dark = {n: literal(v, flat) for n, v in dark.items()}
+    over = [("color-scheme", "dark")]
+    over += [(var_name("colors." + n), resolve(v, flat)) for n, v in dark.items()]
+    for n in light:
+        if n in dark:
+            continue
+        if n in OPTIONAL_COLORS:
+            over.append((var_name("colors." + n), "initial"))
+        else:
+            warnings.append("colors.%s is not in colors_dark: dark keeps the light value" % n)
+    warnings += ["colors_dark.%s is not in colors" % n for n in dark if n not in light]
+    warnings += contrast_warnings(dict(light, **dark), "colors_dark")
+
+    block = root_block(over)
+    # --theme-toggle shows the template's light/dark button
+    css = "\n".join([
+        root_block(head + pairs + [("--theme-toggle", "inline-block")]),
+        "@media (prefers-color-scheme: dark) {\n%s\n}"
+        % block.replace(":root", ':root:not([data-theme="light"])', 1),
+        block.replace(":root", ':root[data-theme="dark"]', 1),
+    ])
+    return css, warnings
 
 
 def build_prototype(template, tree, css):
@@ -167,7 +271,9 @@ def main(argv=None):
     try:
         with open(args.design, encoding="utf-8") as f:
             tree = parse(frontmatter(f.read()))
-        css = root_block(to_variables(tree))
+        css, warnings = theme_css(tree)
+        for w in warnings:
+            print("warning: " + w, file=sys.stderr)
         if not args.prototype:
             print(css)
             return 0
