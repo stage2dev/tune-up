@@ -215,12 +215,13 @@ def _cita_confiar(palavras):
 
 
 def chamada_revisao(cmd, cwd):
-    """`<launcher as in chamada_info> review-save|review-pending|room` with only their own options, each
+    """`<launcher as in chamada_info> review-save|review-pending|room|weight` with only their own options, each
     once and with a value: the first only creates a new `review-part-*.json` in `--dir` (a
     protected folder is not exempt), the others only read. Same refusals as chamada_rota."""
     resto = _palavras_da_guarda(cmd)
     nomes = {"review-save": ("--dir", "--lens", "--chunk", "--round", "--answer-file"),
-             "review-pending": ("--file", "--part"), "room": ("--running",)}.get(resto[0] if resto else "")
+             "review-pending": ("--file", "--part"), "room": ("--running",),
+             "weight": ("--days",)}.get(resto[0] if resto else "")
     a = resto[1:]
     if not nomes or len(a) % 2 or _cita_confiar(resto):
         return False

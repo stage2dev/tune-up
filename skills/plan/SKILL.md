@@ -28,6 +28,8 @@ You (main session, Opus, high effort, by default; Fable only when the owner open
 - Pass `model` and `effort` on every call. Never use a model listed in `forbidden_subagent_models` (default `["fable"]`).
 - Your turns are the cost of a plan: each one rereads the whole conversation. Every independent tool call of a step (reads, git, queries, agents) goes in ONE message; agents whose answer the next step needs run in the FOREGROUND (`run_in_background: false`). Never poll; do not read the agent's output file.
 - A question about the code, yours included (a doubtful proof, a line the reviewer cites), goes to ONE `tune-up:mapper` call with all the questions.
+- Every mapper request carries `MAP FILE: <scratchpad>/map-<subject>.md` (`.planning/` when the map must survive the session; a new name each time): pass that path on, never paste the map.
+- You open only the documents this skill names and excerpts by line range (Step 8 aside); a search or reading of more than ~3 files goes to the mapper. A request never repeats what the agent's own file says; a second use goes by file path; a blocked Workflow is resent by `scriptPath`, not pasted again.
 - Production: read only. No commit, push or external write unless asked.
 - Planning changes no app file. A finding during planning becomes a GOAL item, never a PR.
 - If the user said "research only" / "change nothing": stop after Step 2 and use `/tune-up:research`.
@@ -50,7 +52,7 @@ Template and review-loop rules: see "Workflow scripts" in the `part` skill.
 
 ## Step 2 - Research (one message, all parallel)
 
-- 1 or 2 `tune-up:mapper`, one theme each; a wide plan splits the questions between the two, never a third. Each request has: base (worktree + hash), numbered questions, "answer with file:line".
+- 1 or 2 `tune-up:mapper`, one theme each; a wide plan splits the questions between the two, never a third. Each request has: base (worktree + hash), numbered questions, the `MAP FILE` line.
 - 1 `tune-up:researcher` if there is an external dependency: numbered questions plus the "decisive question" (the one that can kill the plan). Ask for URL, date, status.
 - You, in that same message: read-only production queries to measure what the plan assumes (how many, who, since when). A measured number beats a guess.
 - Collect everything in scratchpad files (`map-*.md`, `research-*.md`). The maps stay there: what matters from them goes to the goal (conclusions with file:line), since the research document no longer always exists.

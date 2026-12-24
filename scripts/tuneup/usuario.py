@@ -24,7 +24,7 @@ DEFAULT_MODELS = {
 }
 DEFAULTS = {"language": "en", "owner": "", "reply_style": "plain", "forbidden_subagent_models": ["fable"],
             "fable_agents": [], "names_override": {}, "protected_paths": [], "tools": {}, "plugin_source": None,
-            "auto_prepare": True}
+            "auto_prepare": True, "trim_output": False}
 _CACHE = {}
 RE_MODELO = re.compile(r"[A-Za-z0-9._:-]{1,64}")
 # Same pattern as config.RE_AGENTE (importing config here would be a cycle: config -> mensagens -> usuario).
@@ -146,6 +146,7 @@ def ler_usuario():
     if isinstance(bruto.get("plugin_source"), str) and bruto["plugin_source"].strip():
         u["plugin_source"] = bruto["plugin_source"].strip()
     u["auto_prepare"] = bruto.get("auto_prepare", True) is True  # anything else is off: it installs plugins
+    u["trim_output"] = bruto.get("trim_output") is True  # opt-in: it shortens what Claude reads
     u["models"] = _models(bruto.get("models"))
     _CACHE[caminho] = (u, existe)
     return _CACHE[caminho]

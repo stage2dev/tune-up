@@ -281,8 +281,14 @@ class TextosAgentes(unittest.TestCase):
     def test_map_file(self):
         m = read("agents/mapper.md")
         self.assertIn("\ntools: Read, Grep, Glob, Bash, Write\n", m)
-        self.assertIn("`Write` is ONLY for the path on a `MAP FILE: <absolute path>` line", m)
-        for f in ("templates/work-order.md", "skills/part/review.md", "skills/part/SKILL.md"):
+        for s in ("`Write` is ONLY for a NEW `map-*.md` file, never overwriting", "`MAP FILE: <absolute path>` line",
+                  "at `<temporary folder>/map-<subject>-<suffix>.md`", "or when the answer would pass the cap",
+                  "path plus at most 15 lines", "never passes 25 lines, however many questions"):
+            self.assertIn(s, m)
+        for s in ("even past the cap", "you write no file"):
+            self.assertNotIn(s, m)
+        for f in ("templates/work-order.md", "skills/part/review.md", "skills/part/SKILL.md",
+                  "skills/plan/SKILL.md", "skills/talk/SKILL.md", "skills/investigate/SKILL.md"):
             self.assertIn("MAP FILE", read(f), f)
 
 

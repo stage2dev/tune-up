@@ -31,7 +31,7 @@ Read the topic, then classify and confirm in ONE sentence:
 - BIG: a new product or a large new feature.
 - EXISTING: changing something that already exists.
 
-For EXISTING (and BIG when a repo or docs exist), first read the relevant docs and code in read-only mode: dispatch `tune-up:mapper` (model from `models.mapper`) with numbered questions and "answer with file:line". Restate what you understood and ask for correction before interviewing.
+For EXISTING (and BIG when a repo or docs exist), first read the relevant docs and code in read-only mode: dispatch `tune-up:mapper` (model from `models.mapper`) with numbered questions and a `MAP FILE: <scratchpad>/map-<subject>.md` (`.planning/` when the map must survive the session; a new name each time) line; pass that path on, never paste the map. You open only the documents this skill names and excerpts by line range; a search or reading of more than ~3 files goes to the mapper. A request never repeats what the agent's own file says; a second use goes by file path; a blocked Workflow is resent by `scriptPath`, not pasted again. Restate what you understood and ask for correction before interviewing.
 
 ## Step 2 - Interview
 

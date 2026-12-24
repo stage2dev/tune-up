@@ -2,6 +2,7 @@
 import json
 import os
 import re
+from .medidor import registros_do_fim
 from .mensagens import msg
 from .sessao import decisao_pre, log_erro
 from .usuario import ler_usuario, modelo_proibido, sem_modelo
@@ -113,33 +114,12 @@ def papel_de(subagent_type):
     return t.split(":", 1)[1] if t.startswith("tune-up:") else t
 
 
-JANELA_TRANSCRIPT = 2 * 1024 * 1024
-
-
 def modelo_valido(m):
     return m if isinstance(m, str) and m.strip() and m != "<synthetic>" else None
 
 
 def modelo_da_sessao(caminho):
-    if not caminho or not os.path.isfile(caminho):
-        return None
-    with open(caminho, "rb") as f:
-        f.seek(0, 2)
-        tam = f.tell()
-        f.seek(max(0, tam - JANELA_TRANSCRIPT))
-        bloco = f.read()
-    linhas = bloco.split(b"\n")
-    if tam > JANELA_TRANSCRIPT:
-        linhas = linhas[1:]
-    for linha in reversed(linhas):
-        if b'"assistant"' not in linha and b'"requestedModel"' not in linha:
-            continue
-        try:
-            obj = json.loads(linha.decode("utf-8", "replace"))
-        except ValueError:
-            continue
-        if not isinstance(obj, dict):
-            continue
+    for obj in registros_do_fim(caminho, (b'"assistant"', b'"requestedModel"')):
         msg = obj.get("message") if isinstance(obj.get("message"), dict) else {}
         if obj.get("type") == "assistant":
             m = modelo_valido(msg.get("model"))

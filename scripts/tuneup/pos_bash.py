@@ -2,7 +2,9 @@
 import os
 import re
 from .bash_parse import comando_simples, segmentos, sem_heredoc
+from .medidor import com_aviso
 from .mensagens import msg
+from .saida import com_corte
 from .sessao import contexto
 
 # ---------------------------------------------------------------- pos_bash
@@ -21,7 +23,7 @@ def resposta_com_erro(r):
     return False
 
 
-def ev_pos_bash(d, cfg):
+def aviso_pr(d):
     cmd = (d.get("tool_input") or {}).get("command")
     if not isinstance(cmd, str):
         return None
@@ -38,3 +40,10 @@ def ev_pos_bash(d, cfg):
     if not isinstance(saida, str) or not re.search(r"github\.com/\S+/pull/\d+", saida):
         return None
     return contexto("PostToolUse", [msg("pr_aberta")])
+
+
+def ev_pos_bash(d, cfg):
+    saida = aviso_pr(d)
+    if not resposta_com_erro(d.get("tool_response")):
+        saida = com_corte(d, saida)
+    return com_aviso("PostToolUse", d, saida)

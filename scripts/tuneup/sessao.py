@@ -92,14 +92,14 @@ def gravar_sessao(session_id, estado):
 
 
 def limpar_sessoes_velhas():
-    pasta = os.path.join(dir_dados(), "sessoes")
     limite = time.time() - 3 * 86400
-    try:
-        nomes = os.listdir(pasta)
-    except OSError:
-        return
-    for nome in nomes:
-        p = os.path.join(pasta, nome)
+    achados = []
+    for pasta in (os.path.join(dir_dados(), x) for x in ("sessoes", "saidas")):
+        try:
+            achados += [os.path.join(pasta, nome) for nome in os.listdir(pasta)]
+        except OSError:
+            pass
+    for p in achados:
         try:
             if os.path.isfile(p) and os.path.getmtime(p) < limite:
                 os.remove(p)
@@ -141,6 +141,9 @@ def ev_inicio(d, cfg):
     from .mensagens import dono, idioma, msg
     from .usuario import ler_usuario
     limpar_sessoes_velhas()
+    if d.get("source") in ("compact", "clear"):
+        from .medidor import esquecer
+        esquecer(d.get("session_id"))
     linhas = []
     if d.get("source") == "startup":
         usuario, existe = ler_usuario()
