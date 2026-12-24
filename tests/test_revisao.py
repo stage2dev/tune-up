@@ -418,7 +418,7 @@ class TestReviewPending(CLI):
         r = self.cli("rota", "--part", "--files", "a.py", "--diff-file", "x", script=script)
         self.assertEqual(r, {"part": True, "risk": True, "reviewers": ["failures", "security", "database"],
                              "models": {"failures": "opus", "security": "opus", "database": "opus"},
-                             "effort": "high", "lines": None, "chunks": 1, "why": mock.ANY})
+                             "effort": "high", "lines": None, "chunks": 1, "front": [], "why": mock.ANY})
         self.assertEqual(set(r), set(parte_erro(ValueError())))  # same keys as the import-ok error path
         r = self.cli("rota", "--files", "a.py", script=script)
         self.assertEqual(r, dict(rota_erro(ValueError()), why=mock.ANY))
