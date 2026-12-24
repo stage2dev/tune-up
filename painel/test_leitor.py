@@ -7,6 +7,7 @@ import os  # noqa: E402
 import shutil  # noqa: E402
 import tempfile  # noqa: E402
 import unittest  # noqa: E402
+from unittest import mock  # noqa: E402
 
 import leitor  # noqa: E402
 import painel  # noqa: E402
@@ -282,6 +283,32 @@ class TestFaseNoDisco(unittest.TestCase):
         e = leitor.montar_estado(plans_cli=os.path.join(self.tmp, "nao-existe"), rodar_externos=False)
         self.assertEqual(e["fases"], [])
         self.assertTrue(any("não consegui listar" in a for a in e["avisos"]))
+
+    def test_info_aponta_a_propria_pasta_padrao_sem_fases(self):
+        cfg = {"plans_dir": os.path.join(self.tmp, "p")}
+        for cand, tipo in ((cfg["plans_dir"], leitor.config.AvisoPadrao), (os.path.join(self.tmp, "outra"), str)):
+            avisos = []
+            leitor.resolver_plans({"plans_dir": cand}, None, avisos, cfg)
+            self.assertIs(type(avisos[0]), tipo)
+
+    def _aviso_de_listar(self, plans_dir, pedido=False):
+        avisos = []
+        self.assertEqual(leitor.listar_fases(plans_dir, avisos, pedido), [])
+        self.assertEqual(len(avisos), 1, avisos)
+        return type(avisos[0])
+
+    def test_so_pasta_ausente_vira_aviso_de_padrao(self):
+        nao = os.path.join(self.tmp, "nao-existe")
+        vazia = tempfile.mkdtemp(dir=self.tmp)
+        self.assertIs(self._aviso_de_listar(nao), leitor.config.AvisoPadrao)
+        self.assertIs(self._aviso_de_listar(vazia, pedido=True), leitor.config.AvisoPadrao)
+        self.assertIs(self._aviso_de_listar(nao, pedido=True), leitor.config.AvisoDeConfig)
+        arquivo = os.path.join(vazia, "phases")
+        open(arquivo, "w").close()
+        self.assertIs(self._aviso_de_listar(vazia), str)  # arquivo no lugar de phases/
+        self.assertIs(self._aviso_de_listar(arquivo), str)  # arquivo no lugar de .planning
+        with mock.patch.object(leitor.os, "listdir", side_effect=PermissionError("negado")):
+            self.assertIs(self._aviso_de_listar(self.tmp), str)
 
 
 class TestPainel(unittest.TestCase):

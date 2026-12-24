@@ -106,6 +106,12 @@ class TesteHTTP(unittest.TestCase):
         self.assertEqual(d["avisos_padrao"], ["usei os padrões"])
         self.assertEqual(d["avisos"][:2], d["avisos_config"])
 
+    def test_avisos_do_leitor_que_sao_de_config_saem_dos_planos(self):
+        d = config.avisos_do_estado(["a"], [config.AvisoPadrao("sem pasta"), config.AvisoDeConfig("pedida sumiu"), "plano ruim"])
+        self.assertEqual(d["avisos_config"], ["a", "sem pasta", "pedida sumiu"])
+        self.assertEqual(d["avisos_padrao"], ["sem pasta"])
+        self.assertEqual(d["avisos"], ["a", "sem pasta", "pedida sumiu", "plano ruim"])
+
     def test_custo(self):
         sid = "33333333-3333-4333-8333-333333333333"
         self.assertEqual(self.pedir("GET", "/api/custo?sessao=" + sid)[0], 200)

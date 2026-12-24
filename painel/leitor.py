@@ -185,7 +185,8 @@ def resolver_plans(info, plans_cli, avisos, cfg=None):
         cand = info["plans_dir"]
         if os.path.isdir(os.path.join(cand, "phases")):
             return cand, "guarda.py info"
-        avisos.append("guarda.py info apontou %s, que não tem phases/; usei o padrão" % cand)
+        tipo = config.AvisoPadrao if os.path.realpath(cand) == os.path.realpath(cfg["plans_dir"]) else str
+        avisos.append(tipo("guarda.py info apontou %s, que não tem phases/; usei o padrão" % cand))
     return cfg["plans_dir"], "padrão"
 
 
@@ -345,12 +346,19 @@ def ler_fase(pasta, nomes, prs, sessoes, avisos, raiz=None):
     return fase
 
 
-def listar_fases(plans_dir, avisos):
+def listar_fases(plans_dir, avisos, pedido=False):
     raiz = os.path.join(plans_dir, "phases")
     try:
         nomes_pastas = os.listdir(raiz)
     except OSError as e:
-        avisos.append("não consegui listar %s: %s" % (raiz, e))
+        aviso = "não consegui listar %s: %s" % (raiz, e)
+        # só ausência de verdade: no Windows, arquivo no lugar da pasta também dá FileNotFoundError
+        if isinstance(e, FileNotFoundError) and not os.path.lexists(raiz) \
+                and (os.path.isdir(plans_dir) or not os.path.lexists(plans_dir)):
+            # pasta apontada por alguém (--plans-dir, painel.json) que não existe é erro de configuração
+            tipo = config.AvisoDeConfig if pedido and not os.path.isdir(plans_dir) else config.AvisoPadrao
+            aviso = tipo(aviso)
+        avisos.append(aviso)
         return []
     pastas = [os.path.join(raiz, n) for n in nomes_pastas
               if re.match(r"^\d+", n) and os.path.isdir(os.path.join(raiz, n))]
@@ -403,7 +411,7 @@ def montar_estado(plans_cli=None, cache=None, rodar_externos=True, cfg=None):
                     if da_raiz(s["cwd"], workspace)]
 
     fases = []
-    for pasta in listar_fases(plans_dir, avisos):
+    for pasta in listar_fases(plans_dir, avisos, plans_origem in ("--plans-dir", "painel.json")):
         try:
             fases.append(ler_fase(pasta, nomes, prs, sessoes_proj, avisos, plans_dir))
         except Exception as e:  # o leitor nunca quebra por causa de uma fase
